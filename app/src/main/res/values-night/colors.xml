@@ -6,4 +6,6 @@
     <color name="widget_background">#1F2226</color>
     <color name="widget_title">#E6E2E9</color>
     <color name="widget_subtitle">#C4C6C9</color>
+    <color name="widget_outside">#8E9196</color>
+    <color name="widget_weekend">#FFC94D</color>
 </resources>

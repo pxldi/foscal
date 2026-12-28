@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The event lines and the marks are all here and hidden, because on Android 8 every view added to a
+     RemoteViews carries a copy of the app's details and a full grid of them nears the size limit. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_month_cell"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:orientation="vertical">
+
+    <!-- Sized in sp, so the disc behind today's number grows with the text. -->
+    <TextView
+        android:id="@+id/widget_month_day"
+        android:layout_width="20sp"
+        android:layout_height="20sp"
+        android:layout_gravity="center_horizontal"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:textColor="@color/widget_title"
+        android:textSize="12sp"
+        android:singleLine="true" />
+
+    <TextView
+        android:id="@+id/widget_month_event1"
+        style="@style/WidgetMonthEvent"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/widget_month_event2"
+        style="@style/WidgetMonthEvent"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/widget_month_event3"
+        style="@style/WidgetMonthEvent"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/widget_month_event4"
+        style="@style/WidgetMonthEvent"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/widget_month_event5"
+        style="@style/WidgetMonthEvent"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/widget_month_marks"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:gravity="center_horizontal"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/widget_month_mark1"
+            android:layout_width="5dp"
+            android:layout_height="5dp"
+            android:layout_marginStart="1.5dp"
+            android:layout_marginEnd="1.5dp"
+            android:src="@drawable/widget_color_mark"
+            android:scaleType="fitXY"
+            android:visibility="gone"
+            android:contentDescription="@null" />
+
+        <ImageView
+            android:id="@+id/widget_month_mark2"
+            android:layout_width="5dp"
+            android:layout_height="5dp"
+            android:layout_marginStart="1.5dp"
+            android:layout_marginEnd="1.5dp"
+            android:src="@drawable/widget_color_mark"
+            android:scaleType="fitXY"
+            android:visibility="gone"
+            android:contentDescription="@null" />
+
+        <ImageView
+            android:id="@+id/widget_month_mark3"
+            android:layout_width="5dp"
+            android:layout_height="5dp"
+            android:layout_marginStart="1.5dp"
+            android:layout_marginEnd="1.5dp"
+            android:src="@drawable/widget_color_mark"
+            android:scaleType="fitXY"
+            android:visibility="gone"
+            android:contentDescription="@null" />
+    </LinearLayout>
+
+</LinearLayout>

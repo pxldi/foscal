@@ -17,21 +17,10 @@ class EventColorsTest {
         return if (la > lb) la / lb else lb / la
     }
 
-    /** Mirrors what `eventColors` does, without needing a composition to run it in. */
     private fun resolve(argb: Int, dark: Boolean): Pair<Color, Color> {
         val surface = if (dark) Color(0xFF191C21) else Color.White
-        val accent = Color(argb)
-        val base = if (dark) androidx.compose.ui.graphics.lerp(accent, surface, 0.30f) else accent
-        val ink = Color(0xFF16181B)
-        val chosen = if (ratio(base, ink) >= ratio(base, Color.White)) ink else Color.White
-        val away = if (chosen == Color.White) Color.Black else Color.White
-        var step = 0
-        var fill = base
-        while (ratio(fill, chosen) < 4.5f && step < 30) {
-            step++
-            fill = androidx.compose.ui.graphics.lerp(base, away, step * 0.01f)
-        }
-        return fill to chosen
+        val colors = eventColors(argb, surface, wash = if (dark) 0.30f else 0f)
+        return colors.container to colors.content
     }
 
     @Test

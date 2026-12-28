@@ -8,4 +8,9 @@
     <color name="widget_background">#F2F4F7</color>
     <color name="widget_title">#1A1C1E</color>
     <color name="widget_subtitle">#44474E</color>
+    <color name="widget_outside">#74777F</color>
+    <color name="widget_weekend">#806424</color>
+    <!-- FoscalAmber and AmberInk, the same in both themes. -->
+    <color name="widget_today">#FFC94D</color>
+    <color name="widget_on_today">#19205D</color>
 </resources>

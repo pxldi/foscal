@@ -7,6 +7,11 @@
     <string name="widget_all_day">Ganztägig</string>
     <string name="widget_all_day_until">Ganztägig bis %1$s</string>
     <string name="widget_time_until">%1$s bis %2$s</string>
+    <string name="widget_month_description">Ein Monat mit deinen Terminen. Tippe auf einen Tag, um ihn zu öffnen.</string>
+    <string name="widget_month_previous">Voriger Monat</string>
+    <string name="widget_month_next">Nächster Monat</string>
+    <string name="widget_month_today">Zurück zu diesem Monat</string>
+    <string name="widget_month_more">+%1$d</string>
     <string name="quick_add_hint">z. B. „Zahnarzt Freitag 9:30“</string>
     <string name="quick_add_label">Was steht an?</string>
     <string name="quick_add_save">Termin hinzufügen</string>

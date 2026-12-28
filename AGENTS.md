@@ -199,6 +199,12 @@ and the accent on controls.
   and shows its finished state when the user has turned animations off. Compose tweens collapse at
   an animator scale of 0 on their own, but `delay`-paced and infinite transitions do not. Decoration
   never delays a control: the welcome button works from the first frame of the intro.
+- **Month widget** (`widget/MonthWidgetProvider.kt`) — an earlier one was dropped in 0.10.1 because
+  it drew only dots. Keep the titles: dots alone do not say what is on. It uses the month view's
+  calendars, minimum length and cells. How many lines fit comes from the size the launcher reports,
+  so a change to the heights in `widget_month*.xml` or `WidgetMonthEvent` needs the same change in
+  `Drawing.lines`. Colours go to the launcher as a light and a dark set from Android 12 on, because
+  nothing asks the app to redraw when the theme changes.
 - **Light/dark branching** — read `LocalIsDarkTheme.current` (provided by `FoscalTheme`),
   never `isSystemInDarkTheme()`. The latter reports only the OS setting, so it disagrees
   with the rest of the UI whenever the user has forced Light or Dark in Settings. The only

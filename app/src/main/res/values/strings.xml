@@ -11,6 +11,13 @@
     <string name="widget_all_day_until">All day until %1$s</string>
     <!-- %1$s is the start time, %2$s the date the event ends on. -->
     <string name="widget_time_until">%1$s until %2$s</string>
+    <!-- The month widget: in the widget picker, and its buttons as TalkBack reads them. -->
+    <string name="widget_month_description">A month with your events. Tap a day to open it.</string>
+    <string name="widget_month_previous">Previous month</string>
+    <string name="widget_month_next">Next month</string>
+    <string name="widget_month_today">Back to this month</string>
+    <!-- Below a day's events when more do not fit. %1$d is how many are left out. -->
+    <string name="widget_month_more">+%1$d</string>
     <!-- Sample content for the widget picker's preview; never shown on a placed widget. -->
     <string name="widget_preview_weekday" translatable="false">Tuesday</string>
     <string name="widget_preview_date" translatable="false">August 18</string>
@@ -34,4 +41,5 @@
     <string name="event_untitled">(Untitled)</string>
     <string name="quick_add_calendar">Calendar</string>
     <string name="quick_add_time_range">%1$s – %2$s</string>
+    <string name="widget_month_preview_title" translatable="false">March 2027</string>
 </resources>
