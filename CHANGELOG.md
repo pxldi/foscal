@@ -3,6 +3,16 @@
 What changed for users in each release. Generated from the commit history with
 [git-cliff](https://git-cliff.org); regenerate it with `git cliff -o CHANGELOG.md`.
 
+## 0.19.0 (2026-12-28)
+
+### Features
+
+- **widget:** Add a month widget with event titles (473b717)
+
+### Fixes
+
+- **nav:** Let the page follow the finger on the back gesture (6b1b101)
+
 ## 0.18.0 (2026-12-28)
 
 ### Features
