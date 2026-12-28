@@ -120,9 +120,8 @@ class MonthViewModel @Inject constructor(
         MonthUiState(YearMonth.now(), null, today = LocalDate.now(zone)),
     )
 
-    fun selectDate(date: LocalDate?) {
-        _selectedDate.value = date
-    }
+    /** Selects [date], and turns the page when it is one of the neighbouring month's days. */
+    fun selectDate(date: LocalDate) = goToDate(date)
 
     /**
      * Shows [date]'s month with [date] selected — how another view hands its focus over, so
