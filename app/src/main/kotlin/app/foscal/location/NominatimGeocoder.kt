@@ -29,7 +29,7 @@ sealed interface PlaceSearch {
 /**
  * Thin client for OpenStreetMap's Nominatim geocoding service, used only by the opt-in location
  * picker. Both calls send the user's IP and the queried coordinates/text to Nominatim's servers;
- * this is the only part of the app that talks to the network. Nominatim's usage policy requires a
+ * apart from the map tiles, nothing else in the app talks to the network. Nominatim's usage policy requires a
  * descriptive User-Agent and light use — we issue at most one request per user action.
  */
 class NominatimGeocoder @Inject constructor() {
