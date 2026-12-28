@@ -1,13 +1,10 @@
 package app.foscal.notifications
 
-import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.provider.CalendarContract.Events
 import android.provider.CalendarContract.Instances
 import android.text.format.DateFormat
@@ -28,24 +25,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** How long the notification's Snooze button pushes a reminder back. */
-private const val SnoozeMinutes = 10
-
 /** The user tapped Snooze. */
 private const val ACTION_SNOOZE = "app.foscal.reminder.SNOOZE"
-
-/**
- * A snoozed reminder coming back.
- *
- * Distinct from [AlarmReminderScheduler.ACTION_FIRE] so the two never share a `PendingIntent`:
- * the scheduler cancels its own alarms by request code, and a snooze must survive that.
- */
-private const val ACTION_SNOOZED_FIRE = "app.foscal.reminder.SNOOZED_FIRE"
 
 private val HandledActions = setOf(
     AlarmReminderScheduler.ACTION_FIRE,
     ACTION_SNOOZE,
-    ACTION_SNOOZED_FIRE,
+    SnoozeAlarms.ACTION_FIRE,
 )
 
 class ReminderAlarmReceiver : BroadcastReceiver() {
@@ -70,7 +56,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
             // Take the notification down first: the user has answered it, and leaving it up until
             // the alarm is armed reads as a tap that did nothing.
             NotificationManagerCompat.from(context).cancel(key)
-            scheduleSnooze(context, intent, key)
+            SnoozeAlarms.snooze(context, intent, key)
             return
         }
 
@@ -78,7 +64,10 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         // frees a slot under the per-app alarm cap and walks the horizon forward. Without it a
         // device that is never opened drains its armed set one reminder at a time. A snoozed
         // re-fire is not one of those slots, so it does not count.
-        if (action == AlarmReminderScheduler.ACTION_FIRE) {
+        if (action == SnoozeAlarms.ACTION_FIRE) {
+            SnoozeAlarms.forget(context, key)
+        } else {
+            AlarmReminderScheduler.markFired(context, key)
             EntryPointAccessors.fromApplication(context, ReceiverEntryPoint::class.java)
                 .syncScheduler()
                 .syncNow()
@@ -179,37 +168,6 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         }
     }
 
-    /**
-     * Arms a one-shot alarm for [SnoozeMinutes] from now, carrying the reminder through unchanged.
-     *
-     * Its own action rather than the scheduled one, because `PendingIntent` identity includes the
-     * action: a snooze can therefore share a request code with the scheduled alarm it came from
-     * without the next sync cancelling it out from under the user.
-     */
-    private fun scheduleSnooze(context: Context, source: Intent, key: Int) {
-        val am = context.getSystemService(AlarmManager::class.java) ?: return
-        val pi = PendingIntent.getBroadcast(
-            context.applicationContext,
-            key,
-            snoozedFireIntent(context, source),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val at = System.currentTimeMillis() + SnoozeMinutes * 60_000L
-        // Exact, and allowed through Doze, for the same reason the original alarm is: a reminder
-        // that arrives whenever the phone next happens to wake is not a reminder.
-        val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
-        try {
-            if (canExact) {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-            } else {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-            }
-        } catch (_: SecurityException) {
-            // The exact-alarm permission was revoked between the check and the call.
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-        }
-    }
-
     private fun snoozePendingIntent(
         context: Context,
         key: Int,
@@ -299,17 +257,5 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
 
     companion object {
         const val CHANNEL_ID = "foscal_reminders"
-
-        /**
-         * The broadcast a snooze re-arms: the reminder's extras unchanged, under its own action.
-         *
-         * The component is named by class literal. `javaClass` inside `Intent(source).apply { }`
-         * is the Intent's class, which aimed the alarm at `android.content.Intent` and lost it.
-         */
-        internal fun snoozedFireIntent(context: Context, source: Intent): Intent =
-            Intent(source).apply {
-                action = ACTION_SNOOZED_FIRE
-                component = ComponentName(context, ReminderAlarmReceiver::class.java)
-            }
     }
 }

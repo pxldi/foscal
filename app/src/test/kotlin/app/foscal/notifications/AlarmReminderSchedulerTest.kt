@@ -153,4 +153,29 @@ class AlarmReminderSchedulerTest {
 
         assertEquals(listOf(1L, 2L), selected.map { it.eventId })
     }
+
+    @Test
+    fun `a past reminder is armed only if its alarm never fired`() {
+        val now = 1_700_000_000_000L
+        val hour = 3_600_000L
+        val missed = reminder(eventId = 1L, start = now + hour, minutes = 90)
+        val delivered = reminder(eventId = 2L, start = now + hour, minutes = 90)
+
+        val selected = AlarmReminderScheduler.selectAlarms(
+            listOf(missed, delivered),
+            nowMillis = now,
+            missed = setOf(key(1L, now + hour, 90)),
+        )
+
+        assertEquals(listOf(missed), selected)
+    }
+
+    @Test
+    fun `an alarm counts as in flight for a minute after it is due`() {
+        val at = 1_700_000_000_000L
+        assertEquals(
+            listOf(false, true, true, false),
+            listOf(at - 1, at, at + 59_999, at + 60_000).map { isInFlight(at, it) },
+        )
+    }
 }

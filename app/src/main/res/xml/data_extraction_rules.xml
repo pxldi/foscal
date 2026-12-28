@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alarms and event ids belong to one phone. Restored on another, they point at other events. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="foscal_scheduled_alarms.xml" />
+        <exclude domain="sharedpref" path="foscal_snoozes.xml" />
+        <exclude domain="file" path="datastore/foscal_reminder_status.preferences_pb" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="foscal_scheduled_alarms.xml" />
+        <exclude domain="sharedpref" path="foscal_snoozes.xml" />
+        <exclude domain="file" path="datastore/foscal_reminder_status.preferences_pb" />
+    </device-transfer>
+</data-extraction-rules>

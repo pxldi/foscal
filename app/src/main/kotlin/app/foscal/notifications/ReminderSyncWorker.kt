@@ -75,6 +75,7 @@ class ReminderSyncWorker @AssistedInject constructor(
     }
 
     private suspend fun sync(): Result {
+        SnoozeAlarms.restore(applicationContext)
         permission.refresh()
         if (!permission.isGranted) {
             // Nothing to do, and nothing to undo: leaving the existing alarms armed is right, since
