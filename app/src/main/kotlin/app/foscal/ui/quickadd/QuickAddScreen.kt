@@ -3,6 +3,8 @@ package app.foscal.ui.quickadd
 import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +42,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -50,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.foscal.R
+import app.foscal.ui.common.ColorMark
 import app.foscal.core.model.QuickAddParser
 import app.foscal.ui.feedback.FeedbackSnackbarHost
 import app.foscal.ui.util.LocalUse24HourClock
@@ -99,10 +104,9 @@ fun QuickAddRoute(
                 .padding(padding)
                 .consumeWindowInsets(padding)
                 .imePadding(),
-            contentAlignment = Alignment.Center,
         ) {
             if (state.loading) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(Modifier.align(Alignment.Center))
             } else {
                 QuickAddForm(
                     state = state,
@@ -128,16 +132,21 @@ private fun QuickAddForm(
     val parsed = remember(state.query, use24Hour, locale) {
         QuickAddParser.parse(state.query, use24Hour = use24Hour, locale = locale)
     }
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         OutlinedTextField(
             value = state.query,
             onValueChange = onQueryChange,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester),
             label = { Text(stringResource(R.string.quick_add_label)) },
             placeholder = { Text(stringResource(R.string.quick_add_hint)) },
             singleLine = true,
@@ -146,7 +155,7 @@ private fun QuickAddForm(
             keyboardActions = KeyboardActions(onDone = { if (state.canSave) onSave(use24Hour, locale) }),
         )
 
-        PreviewRow(parsed)
+        if (state.query.isNotBlank()) PreviewRow(parsed)
 
         if (state.calendars.size > 1) {
             CalendarPicker(
@@ -197,17 +206,10 @@ private fun PreviewRow(parsed: app.foscal.core.model.QuickAddResult) {
             fontWeight = FontWeight.SemiBold,
         )
         Text(
-            "$dateText  •  $timeText",
+            "$dateText, $timeText",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (parsed.allDay) {
-            Text(
-                stringResource(R.string.quick_add_all_day_event),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }
 
@@ -246,12 +248,7 @@ private fun CalendarPicker(
             readOnly = true,
             label = { Text(stringResource(R.string.quick_add_calendar)) },
             leadingIcon = {
-                Box(
-                    Modifier
-                        .size(14.dp)
-                        .clip(CircleShape)
-                        .background(Color(selected?.color ?: 0xFF1976D2.toInt())),
-                )
+                ColorMark(selected?.color ?: 0xFF1976D2.toInt(), size = 14.dp)
             },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
             colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
@@ -267,12 +264,7 @@ private fun CalendarPicker(
                 DropdownMenuItem(
                     text = { Text(cal.displayName) },
                     leadingIcon = {
-                        Box(
-                            Modifier
-                                .size(14.dp)
-                                .clip(CircleShape)
-                                .background(Color(cal.color)),
-                        )
+                        ColorMark(cal.color, size = 14.dp)
                     },
                     onClick = {
                         onSelect(cal.id)

@@ -12,7 +12,6 @@
     <string name="quick_add_save">Termin hinzufügen</string>
     <string name="quick_add_title">Schnell hinzufügen</string>
     <string name="event_untitled">(Ohne Titel)</string>
-    <string name="quick_add_all_day_event">Ganztägiger Termin</string>
     <string name="quick_add_calendar">Kalender</string>
     <string name="quick_add_time_range">%1$s–%2$s</string>
 </resources>
