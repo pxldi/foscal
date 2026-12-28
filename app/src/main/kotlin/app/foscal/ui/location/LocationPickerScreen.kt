@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -231,39 +232,43 @@ fun LocationPickerRoute(
                     .graphicsLayer { translationY = -size.height / 2f },
             )
 
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 3.dp,
+            Column(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                horizontalAlignment = Alignment.End,
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
+                MapCredit()
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 3.dp,
                 ) {
-                    Button(
-                        onClick = {
-                            val center = mapView.mapCenter
-                            Toast.makeText(context, lookingUpAddress, Toast.LENGTH_SHORT).show()
-                            viewModel.confirm(center.latitude, center.longitude)
-                        },
-                        enabled = !state.resolving && !state.preparing,
-                        modifier = Modifier.fillMaxWidth(),
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (state.resolving) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                            )
-                            Spacer(Modifier.size(8.dp))
+                        Button(
+                            onClick = {
+                                val center = mapView.mapCenter
+                                Toast.makeText(context, lookingUpAddress, Toast.LENGTH_SHORT).show()
+                                viewModel.confirm(center.latitude, center.longitude)
+                            },
+                            enabled = !state.resolving && !state.preparing,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            if (state.resolving) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                )
+                                Spacer(Modifier.size(8.dp))
+                            }
+                            Text(stringResource(R.string.location_use_this))
                         }
-                        Text(stringResource(R.string.location_use_this))
                     }
                 }
             }

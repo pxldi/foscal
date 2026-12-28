@@ -7,7 +7,7 @@ import android.net.Uri
 
 /**
  * Opens [query] in the device's maps app. Tries a `geo:` intent first (Google Maps, Organic Maps,
- * OsmAnd, …) and falls back to a Google Maps web search so a device without a dedicated maps app
+ * OsmAnd, …) and falls back to an OpenStreetMap web search so a device without a dedicated maps app
  * still resolves the place in a browser. Only fires an intent — no network call of our own.
  */
 fun openInMaps(context: Context, query: String) {
@@ -17,7 +17,7 @@ fun openInMaps(context: Context, query: String) {
     } catch (_: ActivityNotFoundException) {
         val web = Intent(
             Intent.ACTION_VIEW,
-            Uri.parse("https://www.google.com/maps/search/?api=1&query=${Uri.encode(query)}"),
+            Uri.parse("https://www.openstreetmap.org/search?query=${Uri.encode(query)}"),
         )
         try {
             context.startActivity(web)
