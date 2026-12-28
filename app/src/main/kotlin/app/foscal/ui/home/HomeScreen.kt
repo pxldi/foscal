@@ -64,11 +64,11 @@ import app.foscal.ui.calendars.ImportIcsDialog
 import app.foscal.ui.feedback.FeedbackSnackbarHost
 import app.foscal.ui.month.MonthRoute
 import app.foscal.ui.month.MonthViewModel
+import app.foscal.ui.util.rememberSystemZone
 import app.foscal.ui.week.TimelineRoute
 import app.foscal.ui.week.WeekViewModel
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 import kotlinx.coroutines.launch
 
 /**
@@ -102,9 +102,10 @@ fun HomeRoute(
 
     // Hoisted so the bottom bar can drive them: the Today button belongs to the bar now, but the
     // state it moves lives in whichever view is on screen.
-    val monthViewModel: MonthViewModel = hiltViewModel()
-    val timelineViewModel: WeekViewModel = hiltViewModel()
-    val agendaViewModel: AgendaViewModel = hiltViewModel()
+    val zone = rememberSystemZone()
+    val monthViewModel: MonthViewModel = hiltViewModel(key = "month-${zone.id}")
+    val timelineViewModel: WeekViewModel = hiltViewModel(key = "timeline-${zone.id}")
+    val agendaViewModel: AgendaViewModel = hiltViewModel(key = "agenda-${zone.id}")
     val calendarsViewModel: CalendarsViewModel = hiltViewModel()
     val settings: BehaviourViewModel = hiltViewModel()
     val prefs by settings.state.collectAsStateWithLifecycle()
@@ -273,7 +274,7 @@ fun HomeRoute(
                             if (date == null) {
                                 onOpenEditor(null, null, null)
                             } else {
-                                val start = date.atStartOfDay(ZoneId.systemDefault()).plusHours(9)
+                                val start = date.atStartOfDay(zone).plusHours(9)
                                 onOpenEditor(
                                     null,
                                     start.toInstant().toEpochMilli(),
@@ -336,7 +337,7 @@ fun HomeRoute(
                                     view = CalendarView.Day
                                 }
                                 DayTapAction.NEW_EVENT -> {
-                                    val start = date.atStartOfDay(ZoneId.systemDefault())
+                                    val start = date.atStartOfDay(zone)
                                         .plusHours(9)
                                     onOpenEditor(
                                         null,

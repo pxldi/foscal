@@ -603,6 +603,9 @@ and the accent on controls.
   quietly drops it.
 - **Screens with a text field need `imePadding()`.** The app draws edge to edge, so the window is
   not resized for the keyboard: quick add's "Add event" and the editor's lower fields sat under it.
+- **A view model may read the device zone once, because its key carries the zone.** Home and Search
+  get theirs with `hiltViewModel(key = …zone.id)` from `rememberSystemZone()`, so a zone change makes
+  a new one. The editor and quick add are left out on purpose: they hold the user's draft.
 - **Never re-anchor an event's time zone.** `EventInput.timezone` must carry the edited
   event's original `EVENT_TIMEZONE`; the editor keeps it in
   `EditorUiState.originalTimezone`. Rewriting it to the device zone preserves the chosen
