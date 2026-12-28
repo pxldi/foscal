@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,7 +37,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -57,12 +56,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.foscal.R
 import app.foscal.ui.feedback.FeedbackSnackbarHost
-import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
-import java.io.File
 
 // A wide, ocean-free default view for when there's no text or device location to center on.
 private const val DEFAULT_LATITUDE = 30.0
@@ -86,23 +81,9 @@ fun LocationPickerRoute(
         state.result?.let(onConfirm)
     }
 
-    // osmdroid refuses tile requests without a descriptive User-Agent; keep its cache app-internal
-    // so no storage permission is needed.
-    remember {
-        Configuration.getInstance().apply {
-            userAgentValue = context.packageName
-            osmdroidBasePath = context.cacheDir
-            osmdroidTileCache = File(context.cacheDir, "osmdroid-tiles")
-        }
-    }
-    val mapView = remember {
-        MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
-            setMultiTouchControls(true)
-            zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-            controller.setZoom(DEFAULT_ZOOM)
-            controller.setCenter(GeoPoint(DEFAULT_LATITUDE, DEFAULT_LONGITUDE))
-        }
+    val mapView = rememberOsmMapView {
+        controller.setZoom(DEFAULT_ZOOM)
+        controller.setCenter(GeoPoint(DEFAULT_LATITUDE, DEFAULT_LONGITUDE))
     }
 
     // Apply any recenter requested by the view model (initial query or a search) exactly once each.
@@ -114,33 +95,15 @@ fun LocationPickerRoute(
         }
     }
 
-    // When there's no query to center on, offer to center on the device's current area.
     val locationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) centerOnDeviceLocation(context, mapView)
-        viewModel.onDeviceLocationConsumed()
-    }
+    ) { granted -> if (granted) centerOnDeviceLocation(context, mapView) }
+    // Without a query the map opens on the user's area, if the permission is already there. The
+    // button in the bar asks for it.
     LaunchedEffect(state.useDeviceLocation) {
         if (state.useDeviceLocation) {
-            val granted = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.ACCESS_COARSE_LOCATION,
-            ) == PackageManager.PERMISSION_GRANTED
-            if (granted) {
-                centerOnDeviceLocation(context, mapView)
-                viewModel.onDeviceLocationConsumed()
-            } else {
-                locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-            }
-        }
-    }
-
-    DisposableEffect(Unit) {
-        mapView.onResume()
-        onDispose {
-            mapView.onPause()
-            mapView.onDetach()
+            centerOnDeviceLocation(context, mapView)
+            viewModel.onDeviceLocationConsumed()
         }
     }
 
@@ -159,6 +122,19 @@ fun LocationPickerRoute(
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.action_cancel),
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            // Granted already: the launcher answers at once and shows nothing.
+                            locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                        },
+                    ) {
+                        Icon(
+                            Icons.Outlined.MyLocation,
+                            contentDescription = stringResource(R.string.location_mine),
                         )
                     }
                 },
@@ -202,11 +178,15 @@ fun LocationPickerRoute(
                             )
                         }
                     },
-                    isError = state.searchNotFound,
-                    supportingText = if (state.searchNotFound) {
-                        { Text(stringResource(R.string.location_no_match)) }
-                    } else {
-                        null
+                    isError = state.searchNotFound || state.searchFailed,
+                    supportingText = when {
+                        state.searchNotFound -> {
+                            { Text(stringResource(R.string.location_no_match)) }
+                        }
+                        state.searchFailed -> {
+                            { Text(stringResource(R.string.location_lookup_failed)) }
+                        }
+                        else -> null
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(
