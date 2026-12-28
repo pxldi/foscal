@@ -33,7 +33,7 @@ suspend fun CalendarRepository.moveEvent(
 ): Boolean {
     // Carry every reminder across the move; updateEvent rewrites the whole set, so dropping to just
     // the earliest one here would delete the rest.
-    val reminders = getReminderMinutes(event.id).distinct().sorted()
+    val reminders = getReminderMinutes(event.id)?.distinct()?.sorted() ?: return false
     // The event's *own* colour, read rather than taken from Event.color: that field is the resolved
     // DISPLAY_COLOR and falls back to the calendar's, so writing it back would pin the calendar's
     // colour onto the event as if the user had chosen it. Omitting it was worse — EventInput.color

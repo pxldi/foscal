@@ -11,6 +11,9 @@ enum class EventAccess { PUBLIC, PRIVATE, CONFIDENTIAL }
 /** Whether an event blocks time: iCalendar TRANSP, the provider's `AVAILABILITY`. */
 enum class EventAvailability { BUSY, FREE }
 
+/** Whether an event is certain: iCalendar STATUS, the provider's `STATUS`. */
+enum class EventStatus { TENTATIVE, CONFIRMED }
+
 /**
  * The zone to persist for an event that should stay anchored to [original].
  *
@@ -88,4 +91,6 @@ data class EventInput(
     val access: EventAccess? = null,
     /** TRANSP, written to `AVAILABILITY`. Null leaves the column alone. */
     val availability: EventAvailability? = null,
+    /** STATUS. Null leaves the column alone. */
+    val status: EventStatus? = null,
 )

@@ -308,6 +308,17 @@ class EventEditorViewModelTest {
     }
 
     @Test
+    fun `a failed reminder read closes the editor instead of showing an event without reminders`() =
+        runTest(dispatcher) {
+            repo.failDetailReads = true
+            val vm = recurringEditVm()
+            advanceUntilIdle()
+
+            assertTrue(vm.state.value.finished)
+            assertEquals(uiText(R.string.editor_load_failed), messages.messages.first())
+        }
+
+    @Test
     fun `an all-day event from another app covers the days it was sent with`() = runTest(dispatcher) {
         val day = LocalDate.of(2026, 10, 2)
         val zone = ZoneId.systemDefault()

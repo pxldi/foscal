@@ -290,12 +290,16 @@ class FakeCalendarRepository(
         return !refuseWrites
     }
 
-    override suspend fun getReminderMinutes(eventId: Long): List<Int> = reminderMinutes
+    /** Makes the reminder and attendee reads fail, as a refused provider query does. */
+    var failDetailReads = false
+
+    override suspend fun getReminderMinutes(eventId: Long): List<Int>? =
+        reminderMinutes.takeUnless { failDetailReads }
 
     override suspend fun getReminderMinutesFor(
         eventIds: Collection<Long>,
         notifiableOnly: Boolean,
-    ): Map<Long, List<Int>> = eventIds.associateWith { reminderMinutes }
+    ): Map<Long, List<Int>>? = eventIds.associateWith { reminderMinutes }.takeUnless { failDetailReads }
 
     /** UIDs that count as already on the calendar, for import dedupe tests. */
     val existingUids = mutableSetOf<String>()
@@ -306,11 +310,11 @@ class FakeCalendarRepository(
     /** Every `updateEventFollowing` call, as (eventId, split start, input). */
     val followingUpdates = mutableListOf<Triple<Long, Long, EventInput>>()
 
-    override suspend fun getAttendees(eventId: Long): List<Attendee> = attendees
+    override suspend fun getAttendees(eventId: Long): List<Attendee>? = attendees.takeUnless { failDetailReads }
 
     override suspend fun getAttendeesFor(
         eventIds: Collection<Long>,
-    ): Map<Long, List<Attendee>> = eventIds.associateWith { attendees }
+    ): Map<Long, List<Attendee>>? = eventIds.associateWith { attendees }.takeUnless { failDetailReads }
 
     // Mirrors the real read: master rows only, so a recurring series contributes one event and not
     // one per occurrence. Test fixtures hold masters already, so this is just the id filter.

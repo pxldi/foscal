@@ -10,7 +10,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.foscal.core.data.CalendarContractRepository
 import app.foscal.core.data.CalendarPermissionState
 import app.foscal.core.data.UserPreferencesRepository
+import app.foscal.core.model.EventAccess
+import app.foscal.core.model.EventAvailability
 import app.foscal.core.model.EventInput
+import app.foscal.core.model.EventStatus
+import app.foscal.core.model.ExportDetails
 import app.foscal.core.model.Frequency
 import app.foscal.ui.common.moveEvent
 import app.foscal.ui.editor.EventEditorViewModel
@@ -345,6 +349,34 @@ class SeriesEditTest {
     }
 
     @Test
+    fun exportReadsVisibilityStatusColourAndExtraDates() = runBlocking {
+        val id = repo.createEvent(
+            input(local, "FREQ=DAILY;COUNT=2").copy(
+                access = EventAccess.PRIVATE,
+                availability = EventAvailability.FREE,
+                status = EventStatus.TENTATIVE,
+                color = COLOR,
+            ),
+        )!!
+        resolver.update(
+            ContentUris.withAppendedId(Events.CONTENT_URI, id),
+            ContentValues().apply { put(Events.RDATE, "20270310T090000Z") },
+            null,
+            null,
+        )
+        val plain = repo.createEvent(input(local, null, title = "Plain"))!!
+
+        val exports = repo.getEventsForExport(setOf(local))!!.associateBy { it.event.id }
+        val details = ExportDetails(EventAccess.PRIVATE, EventAvailability.FREE, EventStatus.TENTATIVE, COLOR)
+        assertEquals(details, exports.getValue(id).details)
+        assertEquals(
+            listOf(Instant.parse("2027-03-10T09:00:00Z").toEpochMilli()),
+            exports.getValue(id).extraOccurrences,
+        )
+        assertEquals(ExportDetails(), exports.getValue(plain).details)
+    }
+
+    @Test
     fun anEventThatIsGoneDoesNotOpenAsANewOne() = runBlocking {
         withContext(Dispatchers.Main) {
             val state = withTimeout(TIMEOUT) { editor(99_999_999L, "2027-03-01T10:00").state.first { !it.loading } }
@@ -354,6 +386,7 @@ class SeriesEditTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+        const val COLOR = 0xFFD81B60.toInt()
         const val ACCOUNT = "foscal-test"
         const val SYNCED_TYPE = "app.foscal.test"
     }

@@ -3,6 +3,11 @@ package app.foscal.ics
 import app.foscal.core.model.Attendee
 import app.foscal.core.model.AttendeeStatus
 import app.foscal.core.model.Event
+import app.foscal.core.model.EventAccess
+import app.foscal.core.model.EventAvailability
+import app.foscal.core.model.EventStatus
+import app.foscal.core.model.ExportDetails
+import app.foscal.core.model.ExportEvent
 import app.foscal.core.model.Frequency
 import app.foscal.core.model.IcsEvent
 import java.time.Instant
@@ -166,5 +171,25 @@ class IcsMappingTest {
         )
         assertEquals("chair@example.org", ics.organizer?.email)
         assertEquals(listOf("bob@example.org"), ics.attendees.map { it.email })
+    }
+
+    @Test
+    fun `an exported event keeps its visibility, status, colour and extra dates`() {
+        val details = ExportDetails(
+            access = EventAccess.PRIVATE,
+            availability = EventAvailability.FREE,
+            status = EventStatus.TENTATIVE,
+            color = 0xFFD81B60.toInt(),
+        )
+        val extra = Instant.parse("2026-07-29T09:00:00Z")
+        val ics = ExportEvent(
+            exportable.copy(rrule = "FREQ=WEEKLY"),
+            extraOccurrences = listOf(extra.toEpochMilli()),
+            details = details,
+        ).toIcsEvents(emptyMap()).single()
+        assertEquals(listOf(extra), ics.rdates)
+
+        val input = ics.toEventInput(1L, berlin)
+        assertEquals(details, ExportDetails(input.access, input.availability, input.status, input.color))
     }
 }

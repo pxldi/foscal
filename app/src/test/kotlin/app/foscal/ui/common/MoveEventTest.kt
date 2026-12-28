@@ -8,6 +8,7 @@ import app.foscal.timedEvent
 import app.foscal.ui.editor.RecurrenceScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -51,6 +52,16 @@ class MoveEventTest {
         assertTrue(repo.lastWritten!!.allDay)
         assertEquals("UTC", repo.lastWritten!!.timezone)
         assertEquals(start, repo.lastWritten!!.start)
+    }
+
+    @Test
+    fun `a move that cannot read the reminders writes nothing`() = runTest {
+        val event = allDayEvent(1, day)
+        val repo = FakeCalendarRepository(calendars = listOf(testCalendar()), events = listOf(event))
+        repo.failDetailReads = true
+
+        assertFalse(repo.moveEvent(event, 0L, 86_400_000L, RecurrenceScope.SINGLE, zone))
+        assertEquals(null, repo.lastWritten)
     }
 
     @Test

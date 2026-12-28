@@ -133,7 +133,7 @@ class EventDetailViewModel @Inject constructor(
         viewModelScope.launch {
             if (repository.setSelfAttendeeStatus(eventId, status)) {
                 val attendees = repository.getAttendees(eventId)
-                _state.update { it.copy(attendees = attendees, replyFailed = false) }
+                _state.update { it.copy(attendees = attendees ?: it.attendees, replyFailed = false) }
             } else {
                 _state.update { it.copy(replyFailed = true) }
             }
@@ -159,7 +159,7 @@ class EventDetailViewModel @Inject constructor(
             val event = repository.getEventOccurrence(eventId, instanceStartMillis)
             val cal = calendars.firstOrNull { it.id == event?.calendarId }
             val reminders = if (event == null) emptyList() else {
-                repository.getReminderMinutes(eventId).distinct().sorted()
+                repository.getReminderMinutes(eventId).orEmpty().distinct().sorted()
             }
             // Guests hang off the event row, so a moved occurrence carries its own list while an
             // unmodified one shares the master's — either way the id the lookup returned is right.

@@ -20,6 +20,8 @@ import app.foscal.core.model.EventAccess
 import app.foscal.core.model.EventAvailability
 import app.foscal.core.model.EventInput
 import app.foscal.core.model.EventOverride
+import app.foscal.core.model.EventStatus
+import app.foscal.core.model.ExportDetails
 import app.foscal.core.model.ExportEvent
 import app.foscal.core.model.Frequency
 import app.foscal.core.model.Ics
@@ -253,11 +255,15 @@ interface CalendarRepository {
      *  the series to end just before [instanceStartMillis]. */
     suspend fun deleteEventFollowing(eventId: Long, instanceStartMillis: Long): Boolean
 
-    suspend fun getReminderMinutes(eventId: Long): List<Int>
+    /**
+     * The event's reminder offsets, or null when the read failed. A caller that writes the list
+     * back has to stop on null: an empty list would delete the reminders.
+     */
+    suspend fun getReminderMinutes(eventId: Long): List<Int>?
 
     /**
      * Reminder offsets for many events at once, keyed by event id. Events with no reminders are
-     * absent from the map.
+     * absent from the map. Null when the read failed.
      *
      * Export would otherwise issue one query per event; on a calendar with a few thousand events
      * that is thousands of round-trips through the provider's binder interface.
@@ -265,7 +271,7 @@ interface CalendarRepository {
     suspend fun getReminderMinutesFor(
         eventIds: Collection<Long>,
         notifiableOnly: Boolean = false,
-    ): Map<Long, List<Int>>
+    ): Map<Long, List<Int>>?
 
     /**
      * Which of [uids] already belong to an event on [calendarId], matched on `Events.UID_2445`.
@@ -276,15 +282,19 @@ interface CalendarRepository {
     suspend fun findEventUids(calendarId: Long, uids: Collection<String>): Set<String>
 
     /**
-     * Everyone on [eventId] — the organizer first, then the guests by name.
+     * Everyone on [eventId] — the organizer first, then the guests by name. Null when the read
+     * failed, which says nothing about whether there are guests.
      *
      * The editor must load this before saving: [EventInput.attendees] replaces the whole list, so a
      * caller that saves without having read it first has to pass null and leave the guests alone.
      */
-    suspend fun getAttendees(eventId: Long): List<Attendee>
+    suspend fun getAttendees(eventId: Long): List<Attendee>?
 
-    /** Attendees for many events at once, keyed by event id; events with none are absent. */
-    suspend fun getAttendeesFor(eventIds: Collection<Long>): Map<Long, List<Attendee>>
+    /**
+     * Attendees for many events at once, keyed by event id; events with none are absent. Null when
+     * the read failed.
+     */
+    suspend fun getAttendeesFor(eventIds: Collection<Long>): Map<Long, List<Attendee>>?
 
     /**
      * Master event rows on [calendarIds] — the `Events` table, *not* the expanded `Instances` the
@@ -303,8 +313,10 @@ interface CalendarRepository {
      *
      * For recurring events the provider stores `DURATION` instead of `DTEND`, so [Event.end] is
      * derived from it here.
+     *
+     * Null when the read failed.
      */
-    suspend fun getEventsForExport(calendarIds: Set<Long>): List<ExportEvent>
+    suspend fun getEventsForExport(calendarIds: Set<Long>): List<ExportEvent>?
 
     /**
      * Reminders of every event between [from] and [to], resolved in [zone], or **null** if any of
@@ -694,7 +706,7 @@ class CalendarContractRepository @Inject constructor(
     // and orphaned exceptions, which the export leaves out, so the picker promised more than the
     // file then held.
     override suspend fun countEvents(calendarId: Long): Int =
-        getEventsForExport(setOf(calendarId)).size
+        getEventsForExport(setOf(calendarId))?.size ?: 0
 
     override suspend fun deleteLocalCalendar(calendarId: Long): Boolean =
         withContext(Dispatchers.IO) {
@@ -764,13 +776,16 @@ class CalendarContractRepository @Inject constructor(
      * when [input] has none of its own.
      */
     private fun insertEvent(input: EventInput, copyOf: Long?): Long? {
+        // Read before the insert, so a failed read leaves no half copy behind.
+        val copiedReminders = if (copyOf == null) emptyList() else readReminders(copyOf) ?: return null
+        val attendees = input.attendees ?: copyOf?.let { readAttendees(it) ?: return null }
         val values = ContentValues()
         if (copyOf != null) values.putAll(readUnmodelledColumns(copyOf))
         values.putAll(eventToContentValues(input))
         val newId = safeInsert(CalendarContract.Events.CONTENT_URI, values)
             ?.let { ContentUris.parseId(it) } ?: return null
-        insertReminders(newId, input.reminderMinutes, copyOf?.let(::readReminders).orEmpty())
-        writeAttendees(newId, input.attendees ?: copyOf?.let(::readAttendees))
+        insertReminders(newId, input.reminderMinutes, copiedReminders)
+        writeAttendees(newId, attendees)
         // AOSP links a recurrence exception to its master through the master's _sync_id. Events on
         // local calendars have no sync adapter to assign one, so we mint it ourselves — without it,
         // inserting an exception silently wipes the rest of the series. CalDAV calendars are left
@@ -950,6 +965,7 @@ class CalendarContractRepository @Inject constructor(
         val copied = edited.all { row ->
             val original = shift.instant(Instant.ofEpochMilli(row.originalStart)) ?: return@all true
             val event = masterEvent(row.id) ?: return@all false
+            val reminders = readReminders(row.id) ?: return@all false
             val start = if (row.start == row.originalStart) original else event.start
             replaceOccurrence(
                 newId,
@@ -963,7 +979,7 @@ class CalendarContractRepository @Inject constructor(
                     end = start.plusMillis(event.durationMillis),
                     allDay = event.allDay,
                     timezone = event.timezone ?: series.timezone,
-                    reminderMinutes = readReminders(row.id).map { it.minutes },
+                    reminderMinutes = reminders.map { it.minutes },
                     color = getEventColor(row.id),
                 ),
                 copyOf = row.id,
@@ -1416,39 +1432,14 @@ class CalendarContractRepository @Inject constructor(
         )
     }
 
-    override suspend fun getReminderMinutes(eventId: Long): List<Int> =
-        withContext(Dispatchers.IO) { readReminderMinutes(eventId, notifiableOnly = false) }
-
-    /**
-     * Reminder offsets on [eventId], in minutes before start.
-     *
-     * [notifiableOnly] drops rows this app cannot honour. A CalDAV server can attach EMAIL and SMS
-     * alarms to an event and DAVx⁵ syncs them down verbatim; posting a local notification for one
-     * would duplicate a message the server already sends. METHOD_DEFAULT is included because the
-     * provider uses it for "whatever the calendar's default is", which for us is an alert.
-     */
-    private fun readReminderMinutes(eventId: Long, notifiableOnly: Boolean): List<Int> {
-        val out = mutableListOf<Int>()
-        safeQuery(
-            CalendarContract.Reminders.CONTENT_URI,
-            arrayOf(CalendarContract.Reminders.MINUTES, CalendarContract.Reminders.METHOD),
-            "${CalendarContract.Reminders.EVENT_ID} = ?",
-            arrayOf(eventId.toString()),
-            null,
-        )?.use { c ->
-            while (c.moveToNext()) {
-                if (notifiableOnly && c.getInt(1) !in NOTIFIABLE_REMINDER_METHODS) continue
-                out += c.getInt(0)
-            }
-        }
-        return out
-    }
+    override suspend fun getReminderMinutes(eventId: Long): List<Int>? =
+        withContext(Dispatchers.IO) { readReminders(eventId)?.map { it.minutes } }
 
     override suspend fun getReminderMinutesFor(
         eventIds: Collection<Long>,
         notifiableOnly: Boolean,
-    ): Map<Long, List<Int>> = withContext(Dispatchers.IO) {
-        queryReminderMinutes(eventIds, notifiableOnly).orEmpty()
+    ): Map<Long, List<Int>>? = withContext(Dispatchers.IO) {
+        queryReminderMinutes(eventIds, notifiableOnly)
     }
 
     override suspend fun findEventUids(calendarId: Long, uids: Collection<String>): Set<String> =
@@ -1471,7 +1462,8 @@ class CalendarContractRepository @Inject constructor(
     /**
      * Reminder offsets for many events in one pass, keyed by event id.
      *
-     * See [readReminderMinutes] for what [notifiableOnly] excludes. Offsets below zero are dropped
+     * [notifiableOnly] drops the EMAIL and SMS alarms a CalDAV server delivers itself; notifying for
+     * one would repeat that message. METHOD_DEFAULT counts as an alert. Offsets below zero are dropped
      * either way: the provider uses `MINUTES_DEFAULT` (-1) for "whatever the calendar's default is",
      * and treating that as an offset would arm an alarm one minute *after* the event began.
      *
@@ -1511,18 +1503,19 @@ class CalendarContractRepository @Inject constructor(
         return out.mapValues { (_, minutes) -> minutes.distinct().sorted() }
     }
 
-    override suspend fun getAttendees(eventId: Long): List<Attendee> =
+    override suspend fun getAttendees(eventId: Long): List<Attendee>? =
         withContext(Dispatchers.IO) { readAttendees(eventId) }
 
-    private fun readAttendees(eventId: Long): List<Attendee> {
+    private fun readAttendees(eventId: Long): List<Attendee>? {
         val out = mutableListOf<Attendee>()
-        safeQuery(
+        val cursor = safeQuery(
             CalendarContract.Attendees.CONTENT_URI,
             ATTENDEE_PROJECTION,
             "${CalendarContract.Attendees.EVENT_ID} = ?",
             arrayOf(eventId.toString()),
             null,
-        )?.use { c ->
+        ) ?: return null
+        cursor.use { c ->
             while (c.moveToNext()) {
                 out += c.readAttendeeRow() ?: continue
             }
@@ -1532,20 +1525,21 @@ class CalendarContractRepository @Inject constructor(
 
     override suspend fun getAttendeesFor(
         eventIds: Collection<Long>,
-    ): Map<Long, List<Attendee>> = withContext(Dispatchers.IO) {
+    ): Map<Long, List<Attendee>>? = withContext(Dispatchers.IO) {
         if (eventIds.isEmpty()) return@withContext emptyMap()
         val out = mutableMapOf<Long, MutableList<Attendee>>()
         // Same 999-bound-variable cap as the reminder batch read; a large calendar has to be
         // chunked rather than passed as one IN clause.
         for (chunk in eventIds.distinct().chunked(500)) {
             val placeholders = chunk.joinToString(",") { "?" }
-            safeQuery(
+            val cursor = safeQuery(
                 CalendarContract.Attendees.CONTENT_URI,
                 ATTENDEE_PROJECTION + CalendarContract.Attendees.EVENT_ID,
                 "${CalendarContract.Attendees.EVENT_ID} IN ($placeholders)",
                 chunk.map { it.toString() }.toTypedArray(),
                 null,
-            )?.use { c ->
+            ) ?: return@withContext null
+            cursor.use { c ->
                 while (c.moveToNext()) {
                     val attendee = c.readAttendeeRow() ?: continue
                     out.getOrPut(c.getLong(ATTENDEE_PROJECTION.size)) { mutableListOf() } += attendee
@@ -1643,7 +1637,7 @@ class CalendarContractRepository @Inject constructor(
 
     override suspend fun getEventsForExport(
         calendarIds: Set<Long>,
-    ): List<ExportEvent> = withContext(Dispatchers.IO) {
+    ): List<ExportEvent>? = withContext(Dispatchers.IO) {
         if (calendarIds.isEmpty()) return@withContext emptyList()
         val placeholders = calendarIds.joinToString(",") { "?" }
         val selection = "${CalendarContract.Events.CALENDAR_ID} IN ($placeholders) AND " +
@@ -1653,16 +1647,19 @@ class CalendarContractRepository @Inject constructor(
         val syncIdToMasterId = mutableMapOf<String, Long>()
         val exceptions = mutableListOf<ExceptionRow>()
         val columnExdates = mutableMapOf<Long, List<Long>>()
+        val extra = mutableMapOf<Long, List<Long>>()
+        val details = mutableMapOf<Long, ExportDetails>()
 
         // Masters and exceptions come from one pass: splitting them into two queries would read the
         // same table twice and still need this join to be done in memory.
-        safeQuery(
+        val cursor = safeQuery(
             CalendarContract.Events.CONTENT_URI,
             EXPORT_PROJECTION,
             selection,
             calendarIds.map { it.toString() }.toTypedArray(),
             "${CalendarContract.Events.DTSTART} ASC",
-        )?.use { c ->
+        ) ?: return@withContext null
+        cursor.use { c ->
             // The export-only columns follow EVENT_PROJECTION, so they are indexed from its end.
             val x = EVENT_PROJECTION.size
             while (c.moveToNext()) {
@@ -1678,11 +1675,15 @@ class CalendarContractRepository @Inject constructor(
                         cancelled = !c.isNull(x + 5) &&
                             c.getInt(x + 5) == CalendarContract.Events.STATUS_CANCELED,
                         event = c.readEventRow(),
+                        details = c.readExportDetails(x),
                     )
                     continue
                 }
                 val event = c.readEventRow() ?: continue
                 masters += event
+                details[event.id] = c.readExportDetails(x)
+                extra[event.id] = RecurrenceRules.parseProviderDates(c.getString(x + 7))
+                    .map(Instant::toEpochMilli)
                 c.getString(x)?.takeIf { it.isNotBlank() }?.let { syncIdToMasterId[it] = event.id }
                 // Cancelled occurrences live in two places: exception rows, which this app writes
                 // when a user deletes one occurrence, and the master's EXDATE column, which an
@@ -1706,6 +1707,7 @@ class CalendarContractRepository @Inject constructor(
                     originalInstanceTime = row.originalInstanceTime,
                     originalAllDay = row.originalAllDay,
                     event = event,
+                    details = row.details,
                 )
             }
         }
@@ -1717,6 +1719,8 @@ class CalendarContractRepository @Inject constructor(
                     ?.sortedBy { it.originalInstanceTime }
                     .orEmpty(),
                 cancelledOccurrences = cancelled[master.id]?.distinct()?.sorted().orEmpty(),
+                extraOccurrences = extra.getValue(master.id),
+                details = details.getValue(master.id),
             )
         }
     }
@@ -1729,6 +1733,26 @@ class CalendarContractRepository @Inject constructor(
         val originalAllDay: Boolean,
         val cancelled: Boolean,
         val event: Event?,
+        val details: ExportDetails,
+    )
+
+    /** The export-only columns that start at [first]: status, then access to colour. */
+    private fun android.database.Cursor.readExportDetails(first: Int) = ExportDetails(
+        status = if (isNull(first + 5)) null else when (getInt(first + 5)) {
+            CalendarContract.Events.STATUS_TENTATIVE -> EventStatus.TENTATIVE
+            CalendarContract.Events.STATUS_CONFIRMED -> EventStatus.CONFIRMED
+            else -> null
+        },
+        access = when (getInt(first + 8)) {
+            CalendarContract.Events.ACCESS_PUBLIC -> EventAccess.PUBLIC
+            CalendarContract.Events.ACCESS_PRIVATE -> EventAccess.PRIVATE
+            CalendarContract.Events.ACCESS_CONFIDENTIAL -> EventAccess.CONFIDENTIAL
+            else -> null
+        },
+        // Busy is the column's default and TRANSP's too, so only free says anything.
+        availability = EventAvailability.FREE
+            .takeIf { getInt(first + 9) == CalendarContract.Events.AVAILABILITY_FREE },
+        color = if (isNull(first + 10)) null else getInt(first + 10),
     )
 
     override suspend fun getEventOccurrence(
@@ -1903,7 +1927,11 @@ class CalendarContractRepository @Inject constructor(
 
     private data class ReminderRow(val id: Long, val minutes: Int, val method: Int)
 
-    private fun readReminders(eventId: Long): List<ReminderRow> = safeQuery(
+    /**
+     * Every reminder row of the event, whoever delivers it: a CalDAV server can attach EMAIL and SMS
+     * alarms. Null when the read failed.
+     */
+    private fun readReminders(eventId: Long): List<ReminderRow>? = safeQuery(
         CalendarContract.Reminders.CONTENT_URI,
         arrayOf(
             CalendarContract.Reminders._ID,
@@ -1915,7 +1943,7 @@ class CalendarContractRepository @Inject constructor(
         null,
     )?.use { c ->
         buildList { while (c.moveToNext()) add(ReminderRow(c.getLong(0), c.getInt(1), c.getInt(2))) }
-    }.orEmpty()
+    }
 
     /**
      * Makes [minutes] the event's reminders, touching only what differs.
@@ -1924,7 +1952,7 @@ class CalendarContractRepository @Inject constructor(
      * reminder of a synced event into an alert, on the server too.
      */
     private fun updateReminders(eventId: Long, minutes: List<Int>) {
-        val existing = readReminders(eventId)
+        val existing = readReminders(eventId) ?: return
         existing.filter { it.minutes !in minutes }.forEach {
             safeDelete(
                 ContentUris.withAppendedId(CalendarContract.Reminders.CONTENT_URI, it.id),
@@ -1984,6 +2012,13 @@ class CalendarContractRepository @Inject constructor(
         input.uid?.let { put(CalendarContract.Events.UID_2445, it) }
         input.access?.let { put(CalendarContract.Events.ACCESS_LEVEL, it.toProviderAccess()) }
         input.availability?.let { put(CalendarContract.Events.AVAILABILITY, it.toProviderAvailability()) }
+        input.status?.let {
+            val status = when (it) {
+                EventStatus.TENTATIVE -> CalendarContract.Events.STATUS_TENTATIVE
+                EventStatus.CONFIRMED -> CalendarContract.Events.STATUS_CONFIRMED
+            }
+            put(CalendarContract.Events.STATUS, status)
+        }
         val exdates = input.exdates
         if (exdates != null && input.frequency != Frequency.NONE) {
             val value = formatProviderDates(exdates)
@@ -2211,6 +2246,10 @@ class CalendarContractRepository @Inject constructor(
             CalendarContract.Events.ORIGINAL_ALL_DAY,
             CalendarContract.Events.STATUS,
             CalendarContract.Events.EXDATE,
+            CalendarContract.Events.RDATE,
+            CalendarContract.Events.ACCESS_LEVEL,
+            CalendarContract.Events.AVAILABILITY,
+            CalendarContract.Events.EVENT_COLOR,
         )
 
         /**
