@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.foscal.R
 import app.foscal.core.model.Event
 import app.foscal.ui.feedback.FeedbackSnackbarHost
+import app.foscal.ui.util.displayTitle
 import app.foscal.ui.util.Dates
 import app.foscal.ui.util.LocalUse24HourClock
 import app.foscal.ui.util.currentLocale
@@ -247,7 +248,7 @@ private fun SearchResultRow(
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                event.title,
+                event.displayTitle(),
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

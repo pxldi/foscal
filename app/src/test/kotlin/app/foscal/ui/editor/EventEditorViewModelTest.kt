@@ -308,6 +308,22 @@ class EventEditorViewModelTest {
     }
 
     @Test
+    fun `an all-day event from another app covers the days it was sent with`() = runTest(dispatcher) {
+        val day = LocalDate.of(2026, 10, 2)
+        val zone = ZoneId.systemDefault()
+        for (midnight in listOf<ZoneId>(ZoneOffset.UTC, zone)) {
+            val start = day.atStartOfDay(midnight).toInstant().toEpochMilli()
+            val end = day.plusDays(2).atStartOfDay(midnight).toInstant().toEpochMilli()
+            val handle = SavedStateHandle(mapOf("start" to "$start", "end" to "$end", "allDay" to "true"))
+            val vm = EventEditorViewModel(handle, repo, FakePreferences(), messages, pendingDeletes)
+            advanceUntilIdle()
+
+            assertEquals(day, vm.state.value.startDate)
+            assertEquals(day.plusDays(1), vm.state.value.endDate)
+        }
+    }
+
+    @Test
     fun `a changed repeat replaces the rule of the whole series`() = runTest(dispatcher) {
         val vm = recurringEditVm()
         advanceUntilIdle()

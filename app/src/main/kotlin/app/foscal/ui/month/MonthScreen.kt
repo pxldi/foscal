@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -73,6 +74,7 @@ import app.foscal.core.ui.theme.onTodayDiscColor
 import app.foscal.core.ui.theme.todayDiscColor
 import app.foscal.ui.common.NoCalendarsShown
 import app.foscal.ui.common.pageOnSwipe
+import app.foscal.ui.util.displayTitle
 import app.foscal.ui.util.Dates
 import app.foscal.ui.util.LocalUse24HourClock
 import app.foscal.ui.util.currentLocale
@@ -455,10 +457,12 @@ private fun MonthPreviewEventRow(event: Event, onClick: () -> Unit) {
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
-            modifier = Modifier.size(width = 62.dp, height = 22.dp),
+            softWrap = false,
+            // Sized with the text, so a large font size does not cut the time off.
+            modifier = Modifier.width(with(LocalDensity.current) { 62.sp.toDp() }),
         )
         Text(
-            text = event.title,
+            text = event.displayTitle(),
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,

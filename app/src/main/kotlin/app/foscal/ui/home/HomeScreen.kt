@@ -237,8 +237,14 @@ fun HomeRoute(
                             // default start, the next whole hour.
                             val date = when (current) {
                                 CalendarView.Month -> monthState.selectedDate
+                                // The first one below the pinned header: the list scrolls on
+                                // underneath it, so its own first item is a day nobody can see.
                                 CalendarView.Agenda -> agendaState.items
-                                    .drop(agendaListState.firstVisibleItemIndex)
+                                    .drop(
+                                        agendaListState.layoutInfo.visibleItemsInfo
+                                            .firstOrNull { it.offset + it.size > agendaHeaderHeight }
+                                            ?.index ?: agendaListState.firstVisibleItemIndex,
+                                    )
                                     .firstNotNullOfOrNull { (it as? AgendaItem.Day)?.day?.date }
                                     ?.takeIf { it != agendaState.today }
                                 else -> focusedDate.takeIf { it != timelineState.today }

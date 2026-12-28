@@ -170,7 +170,8 @@ private fun QuickAddForm(
 @Composable
 private fun PreviewRow(parsed: app.foscal.core.model.QuickAddResult) {
     val zone = ZoneId.systemDefault()
-    val date = parsed.date ?: LocalDate.now()
+    val start = parsed.startsAt()
+    val date = start.toLocalDate()
     val dayFormatter = rememberSkeletonFormatter("EEEMMMd")
     val context = LocalContext.current
     val locale = currentLocale()
@@ -179,7 +180,7 @@ private fun PreviewRow(parsed: app.foscal.core.model.QuickAddResult) {
     val timeText = if (parsed.allDay) {
         stringResource(R.string.view_all_day)
     } else {
-        val t = parsed.time ?: defaultNextHour()
+        val t = start.toLocalTime()
         val end = parsed.endTime
         if (end == null) {
             t.format(timeFormatter)
@@ -187,7 +188,7 @@ private fun PreviewRow(parsed: app.foscal.core.model.QuickAddResult) {
             stringResource(R.string.quick_add_time_range, t.format(timeFormatter), end.format(timeFormatter))
         }
     }
-    val untitled = stringResource(R.string.quick_add_untitled)
+    val untitled = stringResource(R.string.event_untitled)
     val title = parsed.title.ifBlank { untitled }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
@@ -224,9 +225,6 @@ private fun dateRangeText(context: Context, start: LocalDate, end: LocalDate, lo
     return DateUtils.formatDateRange(context, Formatter(StringBuilder(), locale), startMillis, endMillis, flags, "UTC")
         .toString()
 }
-
-private fun defaultNextHour(): LocalTime =
-    java.time.ZonedDateTime.now().plusHours(1).withMinute(0).withSecond(0).withNano(0).toLocalTime()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -333,6 +333,10 @@ class EventEditorViewModel @Inject constructor(
             // the user dragged out, and the preference is the answer for the case with no slot.
             val defaultEnd = endArg?.let { Instant.ofEpochMilli(it).atZone(zone) }
                 ?: defaultStart.plusMinutes(prefs.defaultEventMinutes.first().toLong())
+            // Other apps send all-day times as midnight, in UTC or on their own clock, and the end
+            // as the midnight after the last day.
+            val allDayStart = startArg?.let(::allDayDate) ?: defaultStart.toLocalDate()
+            val allDayEnd = endArg?.let(::allDayDate)?.minusDays(1)?.coerceAtLeast(allDayStart) ?: allDayStart
             // The caller wins, then the calendar the user nominated, then whatever is first.
             // The nominated one is checked against the visible list because accounts get removed
             // and calendars get hidden, and a preference pointing at neither must not strand new
@@ -350,11 +354,11 @@ class EventEditorViewModel @Inject constructor(
                 selectedCalendarId = defaultCalendar,
                 title = prefill.title,
                 allDay = prefill.allDay,
-                startDate = defaultStart.toLocalDate(),
+                startDate = if (prefill.allDay) allDayStart else defaultStart.toLocalDate(),
                 // An all-day event has no time of day, and showing the clock at whatever hour the
                 // sender happened to stamp on it invites the user to save a time that is discarded.
                 startTime = if (prefill.allDay) LocalTime.MIDNIGHT else defaultStart.toLocalTime(),
-                endDate = defaultEnd.toLocalDate(),
+                endDate = if (prefill.allDay) allDayEnd else defaultEnd.toLocalDate(),
                 endTime = if (prefill.allDay) LocalTime.MIDNIGHT else defaultEnd.toLocalTime(),
                 location = prefill.location,
                 recentLocations = recentLocations,
@@ -374,6 +378,11 @@ class EventEditorViewModel @Inject constructor(
         loadedDraft = baseline
         val restored = EditorDraft.readFrom(savedStateHandle)?.let(loaded::withDraft)
         _state.value = restored?.copy(dirty = restored.toDraft().differsFrom(baseline)) ?: loaded
+    }
+
+    private fun allDayDate(millis: Long): LocalDate {
+        val instant = Instant.ofEpochMilli(millis)
+        return instant.atZone(if (millis % 86_400_000L == 0L) ZoneOffset.UTC else zone).toLocalDate()
     }
 
     private fun nextHourFromNow() =

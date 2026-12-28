@@ -105,6 +105,7 @@ import app.foscal.ui.common.RecurrenceScopeDialog
 import app.foscal.ui.common.ScopeAction
 import app.foscal.ui.editor.RecurrenceScope
 import app.foscal.ui.feedback.FeedbackSnackbarHost
+import app.foscal.ui.util.displayTitle
 import app.foscal.ui.util.LocalUse24HourClock
 import app.foscal.ui.util.asString
 import app.foscal.ui.util.currentLocale
@@ -778,7 +779,7 @@ private fun Header(event: Event, calendarName: String, accent: Color) {
             )
         }
         Text(
-            event.title,
+            event.displayTitle(),
             style = MaterialTheme.typography.displaySmall.copy(fontFamily = BricolageFamily),
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,

@@ -438,7 +438,7 @@ class IcsTest {
             END:VEVENT
             END:VCALENDAR
         """.trimIndent()
-        assertEquals("(No title)", Ics.read(text, berlin).single().title)
+        assertEquals("", Ics.read(text, berlin).single().title)
     }
 
     @Test

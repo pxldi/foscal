@@ -22,9 +22,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import javax.inject.Inject
 
@@ -55,10 +56,11 @@ class QuickAddViewModel @Inject constructor(
         viewModelScope.launch {
             val visible = repository.getCalendars()
                 .filter { it.isShown && it.isWritable }
+            val preferred = prefs.defaultCalendarId.first()
             _state.value = QuickAddUiState(
                 loading = false,
                 calendars = visible,
-                selectedCalendarId = visible.firstOrNull()?.id,
+                selectedCalendarId = (visible.firstOrNull { it.id == preferred } ?: visible.firstOrNull())?.id,
             )
         }
     }
@@ -78,7 +80,7 @@ class QuickAddViewModel @Inject constructor(
         viewModelScope.launch {
             val parsed = QuickAddParser.parse(current.query, use24Hour = use24Hour, locale = locale)
             val start = resolveStart(parsed)
-            val end = resolveEnd(parsed, start)
+            val end = resolveEnd(parsed, start, prefs.defaultEventMinutes.first())
             val created = repository.createEvent(
                 EventInput(
                     calendarId = current.selectedCalendarId!!,
@@ -109,27 +111,36 @@ class QuickAddViewModel @Inject constructor(
     }
 
     private fun resolveStart(parsed: QuickAddResult): Instant {
-        val date = parsed.date ?: LocalDate.now()
+        val start = parsed.startsAt()
         return if (parsed.allDay) {
-            date.atStartOfDay(ZoneOffset.UTC).toInstant()
+            start.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant()
         } else {
-            val time = parsed.time ?: nextHour()
-            date.atTime(time).atZone(zone).toInstant()
+            start.atZone(zone).toInstant()
         }
     }
 
-    private fun resolveEnd(parsed: QuickAddResult, start: Instant): Instant {
+    private fun resolveEnd(parsed: QuickAddResult, start: Instant, defaultMinutes: Int): Instant {
         val lastDay = parsed.endDate ?: parsed.date ?: LocalDate.now()
         // All-day ends are exclusive: midnight after the last day.
         if (parsed.allDay) return lastDay.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant()
         val startTime = start.atZone(zone)
-        val end = lastDay.atTime(parsed.endTime ?: startTime.toLocalTime().plusHours(1)).atZone(zone)
-        // "von 22 bis 1 Uhr" runs past midnight; an hour-long event from 23:30 does too.
+        val endTime = parsed.endTime
+            ?: return start.plusSeconds(defaultMinutes * 60L)
+        val end = lastDay.atTime(endTime).atZone(zone)
+        // "von 22 bis 1 Uhr" runs past midnight.
         return (if (end.isAfter(startTime)) end else end.plusDays(1)).toInstant()
     }
 
-    private fun nextHour(): LocalTime =
-        java.time.ZonedDateTime.now(zone).plusHours(1).withMinute(0).withSecond(0).withNano(0).toLocalTime()
-
     private fun mutate(transform: (QuickAddUiState) -> QuickAddUiState) = _state.update(transform)
+}
+
+/**
+ * When a parsed phrase starts, filling in what it left out: today, at the next whole hour. That
+ * hour is tomorrow's midnight after 23:00, and keeping only its clock time put the event at the
+ * start of the day that was ending.
+ */
+internal fun QuickAddResult.startsAt(now: LocalDateTime = LocalDateTime.now()): LocalDateTime {
+    val nextHour = now.truncatedTo(ChronoUnit.HOURS).plusHours(1)
+    val day = date ?: if (time == null && !allDay) nextHour.toLocalDate() else now.toLocalDate()
+    return day.atTime(time ?: nextHour.toLocalTime())
 }

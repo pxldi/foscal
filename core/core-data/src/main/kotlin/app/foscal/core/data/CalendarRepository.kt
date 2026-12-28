@@ -1028,7 +1028,7 @@ class CalendarContractRepository @Inject constructor(
         // CALENDAR_ID is likewise fixed by the series and must not be set here.
         val values = ContentValues().apply {
             put(CalendarContract.Events.ORIGINAL_INSTANCE_TIME, instanceStartMillis)
-            put(CalendarContract.Events.TITLE, input.title.trim().ifEmpty { "(Untitled)" })
+            put(CalendarContract.Events.TITLE, input.title.trim())
             put(CalendarContract.Events.EVENT_LOCATION, input.location)
             put(CalendarContract.Events.DESCRIPTION, input.description)
             put(CalendarContract.Events.ALL_DAY, if (input.allDay) 1 else 0)
@@ -1675,7 +1675,6 @@ class CalendarContractRepository @Inject constructor(
                     continue
                 }
                 val event = c.readEventRow() ?: continue
-                if (event.title.isBlank()) continue
                 masters += event
                 c.getString(x)?.takeIf { it.isNotBlank() }?.let { syncIdToMasterId[it] = event.id }
                 // Cancelled occurrences live in two places: exception rows, which this app writes
@@ -1696,7 +1695,6 @@ class CalendarContractRepository @Inject constructor(
                 cancelled.getOrPut(masterId) { mutableListOf() } += row.originalInstanceTime
             } else {
                 val event = row.event ?: continue
-                if (event.title.isBlank()) continue
                 overrides.getOrPut(masterId) { mutableListOf() } += EventOverride(
                     originalInstanceTime = row.originalInstanceTime,
                     originalAllDay = row.originalAllDay,
@@ -1965,7 +1963,7 @@ class CalendarContractRepository @Inject constructor(
 
     private fun eventToContentValues(input: EventInput): ContentValues = ContentValues().apply {
         put(CalendarContract.Events.CALENDAR_ID, input.calendarId)
-        put(CalendarContract.Events.TITLE, input.title.trim().ifEmpty { "(Untitled)" })
+        put(CalendarContract.Events.TITLE, input.title.trim())
         put(CalendarContract.Events.EVENT_LOCATION, input.location)
         put(CalendarContract.Events.DESCRIPTION, input.description)
         put(CalendarContract.Events.ALL_DAY, if (input.allDay) 1 else 0)
@@ -2058,7 +2056,6 @@ class CalendarContractRepository @Inject constructor(
         )?.use { c ->
             while (c.moveToNext()) {
                 val event = c.readInstanceRow()
-                if (event.title.isBlank()) continue
                 out += event
             }
         }

@@ -54,6 +54,7 @@ import app.foscal.core.ui.theme.amberTextColor
 import app.foscal.core.ui.theme.onTodayDiscColor
 import app.foscal.core.ui.theme.todayDiscColor
 import app.foscal.ui.common.NoCalendarsShown
+import app.foscal.ui.util.displayTitle
 import app.foscal.ui.util.Dates
 import app.foscal.ui.util.LocalUse24HourClock
 import app.foscal.ui.util.currentLocale
@@ -396,7 +397,7 @@ private fun AgendaEventCard(event: Event, date: LocalDate, onClick: () -> Unit) 
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                event.title,
+                event.displayTitle(),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,

@@ -67,7 +67,7 @@ class AgendaWidgetFactory(private val context: Context) : RemoteViewsService.Rem
             Row(
                 eventId = e.id,
                 instanceStart = e.start.toEpochMilli(),
-                title = e.title,
+                title = e.title.ifBlank { context.getString(R.string.event_untitled) },
                 subtitle = subtitleFor(e, zone, use24Hour, locale),
                 color = e.color,
                 weekday = if (repeat) "" else day.dayOfWeek.getDisplayName(TextStyle.SHORT, locale),

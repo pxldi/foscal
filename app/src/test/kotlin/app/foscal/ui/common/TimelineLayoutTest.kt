@@ -33,7 +33,7 @@ class TimelineLayoutTest {
     /** Regression: an event starting after 23:45 used to crash layoutTimed via an empty coerce range. */
     @Test
     fun lateNightEvent_doesNotCrash() {
-        val positioned = layoutTimed(listOf(eventAt(23 * 60 + 59, 24 * 60)), 60.dp, zone)
+        val positioned = layoutTimed(listOf(eventAt(23 * 60 + 59, 24 * 60)), date, 60.dp, zone)
         assertEquals(1, positioned.size)
         assertTrue("height must stay positive", positioned[0].heightDp.value > 0f)
     }
@@ -84,6 +84,7 @@ class TimelineLayoutTest {
     fun partlyOverlappingEvents_goSideBySide() {
         val positioned = layoutTimed(
             listOf(eventAt(9 * 60, 10 * 60), eventAt(9 * 60 + 30, 10 * 60 + 30)),
+            date,
             60.dp,
             zone,
         )
@@ -102,7 +103,7 @@ class TimelineLayoutTest {
         val work = eventAt(8 * 60 + 15, 15 * 60)
         val lunch = eventAt(12 * 60, 12 * 60 + 45)
 
-        val positioned = layoutTimed(listOf(work, lunch), 60.dp, zone)
+        val positioned = layoutTimed(listOf(work, lunch), date, 60.dp, zone)
 
         val outer = positioned.first { it.event.start == work.start }
         val inner = positioned.first { it.event.start == lunch.start }
@@ -128,6 +129,7 @@ class TimelineLayoutTest {
                 eventAt(12 * 60, 13 * 60),
                 eventAt(12 * 60 + 15, 12 * 60 + 30),
             ),
+            date,
             60.dp,
             zone,
         )
@@ -141,6 +143,7 @@ class TimelineLayoutTest {
     fun identicalSpans_shareTheColumnRatherThanNest() {
         val positioned = layoutTimed(
             listOf(eventAt(9 * 60, 10 * 60), eventAt(9 * 60, 10 * 60)),
+            date,
             60.dp,
             zone,
         )
@@ -158,7 +161,7 @@ class TimelineLayoutTest {
         val wake = eventAt(5 * 60 + 50, 6 * 60)
         val gym = eventAt(6 * 60, 7 * 60 + 15)
 
-        val positioned = layoutTimed(listOf(wake, gym), 48.dp, zone)
+        val positioned = layoutTimed(listOf(wake, gym), date, 48.dp, zone)
 
         val short = positioned.first { it.event.start == wake.start }
         val long = positioned.first { it.event.start == gym.start }
@@ -177,6 +180,7 @@ class TimelineLayoutTest {
         for (lead in listOf(0, 5, 10)) {
             val positioned = layoutTimed(
                 listOf(eventAt(9 * 60, 12 * 60), eventAt(9 * 60 + lead, 9 * 60 + 30)),
+                date,
                 60.dp,
                 zone,
             )
@@ -194,6 +198,7 @@ class TimelineLayoutTest {
                 eventAt(10 * 60, 11 * 60),
                 eventAt(14 * 60, 15 * 60 + 30),
             ),
+            date,
             60.dp,
             zone,
         )
@@ -209,6 +214,7 @@ class TimelineLayoutTest {
     fun aChainOfOverlaps_isLaidOutAsOneRun() {
         val positioned = layoutTimed(
             listOf(eventAt(9 * 60, 10 * 60), eventAt(9 * 60 + 30, 11 * 60), eventAt(10 * 60 + 30, 12 * 60)),
+            date,
             60.dp,
             zone,
         )
@@ -220,9 +226,42 @@ class TimelineLayoutTest {
     fun backToBackEvents_bothKeepTheFullColumn() {
         val positioned = layoutTimed(
             listOf(eventAt(9 * 60, 10 * 60), eventAt(10 * 60, 11 * 60)),
+            date,
             60.dp,
             zone,
         )
         assertTrue(positioned.all { it.widthFraction == 1f && it.leftFraction == 0f })
+    }
+
+    @Test
+    fun `an event past midnight fills its own part of each day`() {
+        val night = eventAt(22 * 60, 26 * 60)
+
+        val evening = layoutTimed(listOf(night), date, 60.dp, zone).single()
+        assertEquals(22 * 60f, evening.topDp.value, 0.1f)
+        assertEquals(2 * 60f, evening.heightDp.value, 0.1f)
+
+        val morning = layoutTimed(listOf(night), date.plusDays(1), 60.dp, zone).single()
+        assertEquals(0f, morning.topDp.value, 0.1f)
+        assertEquals(2 * 60f, morning.heightDp.value, 0.1f)
+        assertEquals("the block still opens the whole event", night, morning.event)
+    }
+
+    @Test
+    fun `a timed event of a day or longer goes above the grid`() {
+        val trip = eventAt(18 * 60, 60 * 60)
+        val days = (0..2L).map { TimelineDay(date.plusDays(it), listOf(trip)) }
+
+        val span = computeAllDaySpans(days).single()
+        assertEquals(0 to 2, span.firstCol to span.lastCol)
+        assertEquals(false, eventAt(22 * 60, 26 * 60).inHeader)
+    }
+
+    @Test
+    fun `a spot on the grid is a wall time on a day the clocks change`() {
+        val vienna = ZoneId.of("Europe/Vienna")
+        val spring = LocalDate.of(2027, 3, 28)
+        assertEquals(spring.atTime(10, 0), spring.atMinute(600, vienna).toLocalDateTime())
+        assertEquals(spring.plusDays(1).atStartOfDay(), spring.atMinute(1440, vienna).toLocalDateTime())
     }
 }

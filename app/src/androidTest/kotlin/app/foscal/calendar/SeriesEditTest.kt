@@ -337,6 +337,14 @@ class SeriesEditTest {
     }
 
     @Test
+    fun anEventWithoutATitleIsListedAndStaysWithoutOne() = runBlocking {
+        val id = repo.createEvent(input(local, null, title = ""))!!
+        assertEquals(listOf(" 03-01 10"), occurrences(local))
+        assertTrue(move(id, "2027-03-01T10:00", "2027-03-01T12:00", RecurrenceScope.ALL_EVENTS))
+        assertEquals(listOf(" 03-01 12"), occurrences(local))
+    }
+
+    @Test
     fun anEventThatIsGoneDoesNotOpenAsANewOne() = runBlocking {
         withContext(Dispatchers.Main) {
             val state = withTimeout(TIMEOUT) { editor(99_999_999L, "2027-03-01T10:00").state.first { !it.loading } }
