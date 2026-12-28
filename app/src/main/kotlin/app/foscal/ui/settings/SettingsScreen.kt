@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,13 +41,13 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -1135,7 +1136,14 @@ internal fun ToggleRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { onToggle(!checked) }
+                // The row is the control and the Switch only shows its state, so TalkBack stops once
+                // and reads the title with it.
+                .toggleable(value = checked, role = Role.Switch) {
+                    haptics.performHapticFeedback(
+                        if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff,
+                    )
+                    onToggle(it)
+                }
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -1152,15 +1160,7 @@ internal fun ToggleRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Switch(
-                checked = checked,
-                onCheckedChange = {
-                    haptics.performHapticFeedback(
-                        if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff,
-                    )
-                    onToggle(it)
-                },
-            )
+            Switch(checked = checked, onCheckedChange = null)
         }
     }
 }
@@ -1241,16 +1241,15 @@ private fun ReminderChips(
 
 @Composable
 private fun ReminderChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    AssistChip(
+    // A FilterChip, so TalkBack says which one is selected. No tick: the row wraps, and a chip that
+    // grows when tapped moves the ones after it.
+    FilterChip(
+        selected = selected,
         onClick = onClick,
         label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-        colors = if (selected) {
-            AssistChipDefaults.assistChipColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        } else {
-            AssistChipDefaults.assistChipColors()
-        },
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
     )
 }

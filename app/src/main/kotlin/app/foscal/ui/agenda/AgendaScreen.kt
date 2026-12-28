@@ -40,11 +40,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.foscal.R
@@ -345,7 +347,7 @@ private fun AgendaDateGutter(date: LocalDate, isToday: Boolean) {
     ) {
         Box(
             modifier = Modifier
-                .size(38.dp)
+                .size(maxOf(38.dp, with(LocalDensity.current) { 34.sp.toDp() }))
                 .then(
                     if (isToday) {
                         Modifier

@@ -647,7 +647,7 @@ private fun DayCell(
         ) {
             Box(
                 modifier = Modifier
-                    .size(30.dp)
+                    .size(maxOf(30.dp, with(LocalDensity.current) { 28.sp.toDp() }))
                     .clip(CircleShape)
                     .background(discColor),
                 contentAlignment = Alignment.Center,
