@@ -23,6 +23,9 @@ class AgendaWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
+        // The rows come from a RemoteViewsFactory, which re-reads the calendar only when it is told
+        // the data changed. Redrawing alone puts today's date above yesterday's events.
+        appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.widget_event_list)
         appWidgetIds.forEach { id ->
             appWidgetManager.updateAppWidget(id, buildRemoteViews(context, id))
         }
@@ -39,15 +42,8 @@ class AgendaWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == ACTION_REFRESH) {
-            // The rows come from a RemoteViewsFactory, which re-reads the calendar only when it is
-            // told the data changed. Redrawing the widget alone would refresh the date in the
-            // header and leave yesterday's events under it.
-            val manager = AppWidgetManager.getInstance(context)
-            val ids = manager?.getAppWidgetIds(ComponentName(context, javaClass))
-            if (ids != null && ids.isNotEmpty()) {
-                manager.notifyAppWidgetViewDataChanged(ids, R.id.widget_event_list)
-                ids.forEach { manager.updateAppWidget(it, buildRemoteViews(context, it)) }
-            }
+            val manager = AppWidgetManager.getInstance(context) ?: return
+            onUpdate(context, manager, manager.getAppWidgetIds(ComponentName(context, javaClass)))
             return
         }
         super.onReceive(context, intent)

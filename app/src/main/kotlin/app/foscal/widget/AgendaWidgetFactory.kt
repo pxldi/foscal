@@ -16,7 +16,18 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
+
+/** What is on now or later, in the order of the user's own days, all-day events first in each. */
+internal fun upcomingEvents(events: List<Event>, now: Instant, zone: ZoneId): List<Event> {
+    val today = now.atZone(zone).toLocalDate()
+    return events
+        .filter { if (it.allDay) it.lastLocalDate(zone) >= today else it.end > now || it.start >= now }
+        .sortedWith(
+            compareBy({ it.startLocalDate(zone).coerceAtLeast(today) }, { !it.allDay }, { it.start }),
+        )
+}
 
 class AgendaWidgetFactory(private val context: Context) : RemoteViewsService.RemoteViewsFactory {
 
@@ -31,13 +42,13 @@ class AgendaWidgetFactory(private val context: Context) : RemoteViewsService.Rem
         val day: String,
     )
 
-    private val rows = mutableListOf<Row>()
+    @Volatile
+    private var rows = emptyList<Row>()
 
     override fun onCreate() = Unit
 
     override fun onDataSetChanged() {
-        rows.clear()
-        rows += runBlocking { loadRows() }
+        rows = runBlocking { loadRows() }
     }
 
     private suspend fun loadRows(): List<Row> {
@@ -53,9 +64,11 @@ class AgendaWidgetFactory(private val context: Context) : RemoteViewsService.Rem
             .map { it.id }
             .toSet()
         if (ids.isEmpty()) return emptyList()
-        val from = Instant.now()
+        val now = Instant.now()
+        // A day early: an all-day event is stored in UTC, and west of it today's is over by evening.
+        val from = now.minus(1, ChronoUnit.DAYS)
         val to = today.plusDays(HORIZON_DAYS).atStartOfDay(zone).toInstant()
-        val events = repo.getEvents(ids, from, to).sortedBy { it.start }
+        val events = upcomingEvents(repo.getEvents(ids, from, to), now, zone)
 
         var lastDay: LocalDate? = null
         return events.take(MAX_ROWS).map { e ->
@@ -77,8 +90,9 @@ class AgendaWidgetFactory(private val context: Context) : RemoteViewsService.Rem
     }
 
     override fun getViewAt(position: Int): RemoteViews {
-        val row = rows[position]
         val views = RemoteViews(context.packageName, R.layout.widget_agenda_item)
+        // The launcher can still ask for a row of the longer list from before a refresh.
+        val row = rows.getOrNull(position) ?: return views
         views.setTextViewText(R.id.widget_item_weekday, row.weekday)
         views.setTextViewText(R.id.widget_item_day, row.day)
         views.setTextViewText(R.id.widget_item_title, row.title)
