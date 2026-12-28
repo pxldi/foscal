@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 import javax.inject.Inject
 
 /** A one-shot request to recenter the map, consumed by the screen once applied. */
@@ -89,13 +90,18 @@ class LocationPickerViewModel @Inject constructor(
         _state.update { it.copy(useDeviceLocation = false) }
     }
 
-    /** Reverse-geocodes the confirmed map center, falling back to raw coordinates on failure. */
+    /**
+     * Reverse-geocodes the confirmed map center, falling back to raw coordinates on failure.
+     *
+     * The coordinates always use a decimal point. German's decimal comma gave "52,52000, 13,40500",
+     * which no maps app can read back.
+     */
     fun confirm(latitude: Double, longitude: Double) {
         if (_state.value.resolving) return
         _state.update { it.copy(resolving = true) }
         viewModelScope.launch {
             val name = geocoder.reverse(latitude, longitude)
-                ?: "%.5f, %.5f".format(latitude, longitude)
+                ?: "%.5f, %.5f".format(Locale.ROOT, latitude, longitude)
             _state.update { it.copy(resolving = false, result = name) }
         }
     }

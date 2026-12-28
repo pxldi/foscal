@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -162,6 +163,7 @@ fun LocationViewerRoute(
                 .padding(padding),
         ) {
             AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
+            MapCredit(Modifier.align(Alignment.BottomEnd).navigationBarsPadding())
 
             if (state.loading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))

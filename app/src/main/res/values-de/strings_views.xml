@@ -42,6 +42,7 @@
     <string name="location_pick_title">Ort wählen</string>
     <string name="location_search_hint">Ort oder Adresse suchen</string>
     <string name="location_no_match">Nichts gefunden</string>
+    <string name="location_osm_credit">© OpenStreetMap-Mitwirkende</string>
     <string name="location_looking_up">Adresse wird gesucht…</string>
     <string name="location_use_this">Diesen Ort verwenden</string>
     <string name="location_open_in_maps">In Karten-App öffnen</string>
