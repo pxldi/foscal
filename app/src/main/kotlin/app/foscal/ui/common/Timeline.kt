@@ -95,7 +95,10 @@ import kotlinx.coroutines.delay
  * alignment with the grid columns underneath — the drift accumulates across the week and is most
  * visible on the last day.
  */
-val TimelineGutterWidth = 54.dp
+@Composable
+fun timelineGutterWidth(): Dp =
+    // Grows with the font, or a large one pushes the hours off the edge of the screen.
+    maxOf(54.dp, with(LocalDensity.current) { 34.sp.toDp() } + 14.dp)
 
 /**
  * Taken off the bottom of every block so touching events keep a visible seam.
@@ -311,7 +314,7 @@ fun TimelineLayout(
         if (allDayEvents.isNotEmpty()) {
             AllDayHeader(days = days, onEventClick = onEventClick)
             HorizontalDivider(
-                modifier = Modifier.padding(start = TimelineGutterWidth, end = TimelineEndInset),
+                modifier = Modifier.padding(start = timelineGutterWidth(), end = TimelineEndInset),
                 color = gridColor,
                 thickness = 0.5.dp,
             )
@@ -325,7 +328,7 @@ fun TimelineLayout(
                         .height(totalHeight)
                         .padding(end = TimelineEndInset),
                 ) {
-                    Column(Modifier.width(TimelineGutterWidth)) {
+                    Column(Modifier.width(timelineGutterWidth())) {
                         for (h in 0..23) {
                             Box(
                                 Modifier
@@ -641,7 +644,7 @@ fun TimelineLayout(
                 if (showNowLabel) {
                     Box(
                         Modifier
-                            .width(TimelineGutterWidth)
+                            .width(timelineGutterWidth())
                             .offset(y = hourHeight * nowFractionalHour - NowLabelClearance),
                         contentAlignment = Alignment.CenterEnd,
                     ) {
@@ -665,7 +668,7 @@ fun TimelineLayout(
                 if (pending != null && pendingLabel != null) {
                     val columnIndex = timedDays.indexOfFirst { it.date == pending.first }
                     if (columnIndex >= 0) {
-                        val dayWidth = (maxWidth - TimelineGutterWidth - TimelineEndInset) /
+                        val dayWidth = (maxWidth - timelineGutterWidth() - TimelineEndInset) /
                             timedDays.size.coerceAtLeast(1)
                         // Measured rather than guessed: the label is two times in the user's own
                         // format and locale, which is anywhere from "9 AM – 10 AM" to "09:10 –
@@ -675,7 +678,7 @@ fun TimelineLayout(
                         Box(
                             Modifier
                                 .offset(
-                                    x = (TimelineGutterWidth + dayWidth * columnIndex)
+                                    x = (timelineGutterWidth() + dayWidth * columnIndex)
                                         .coerceAtMost((maxWidth - bubbleWidth - 2.dp).coerceAtLeast(0.dp)),
                                     y = (hourHeight * (pending.second.first / 60f) - 25.dp)
                                         .coerceAtLeast(0.dp),
@@ -830,7 +833,7 @@ private fun AllDayHeader(
             .fillMaxWidth()
             .padding(top = 4.dp, bottom = 4.dp, end = TimelineEndInset),
     ) {
-        Spacer(Modifier.width(TimelineGutterWidth))
+        Spacer(Modifier.width(timelineGutterWidth()))
         BoxWithConstraints(Modifier.weight(1f)) {
             val colWidth = maxWidth / days.size.coerceAtLeast(1)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

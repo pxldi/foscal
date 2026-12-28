@@ -19,8 +19,8 @@ val FoscalPeriwinkle = Color(0xFF8691F7)
  * switcher and the Edit button. Those used to be handed the primary pair as well, which made every
  * tinted surface in the app the same blue and left the second colour of the palette unused.
  *
- * There is deliberately no tertiary: nothing in the app reads one, and a colour nothing draws is
- * not a palette, it is a comment.
+ * There is no tertiary here. Foscal draws nothing with one, but Material's time picker does (AM/PM),
+ * so the theme passes the secondary pair for it.
  */
 data class AccentTokens(
     val primaryLight: Color,
@@ -72,7 +72,7 @@ val VioletAccent = AccentTokens(
 )
 
 val ForestAccent = AccentTokens(
-    primaryLight = Color(0xFF1E8E5A),
+    primaryLight = Color(0xFF1A8050),
     primaryContainerLight = Color(0xFFD8F2E2),
     onPrimaryContainerLight = Color(0xFF06331E),
     primaryDark = Color(0xFF77D6A2),
@@ -104,10 +104,10 @@ val AmberTextDark = Color(0xFFFFC94D)
 
 val FoscalLightBackground = Color(0xFFF4F6FA)
 val FoscalLightSurface = Color(0xFFFFFFFF)
-val FoscalLightSurfaceVariant = Color(0xFFF0F3F7)
+val FoscalLightCard = Color(0xFFF0F3F7)
 val FoscalLightOutline = Color(0xFFE2E6EC)
 
 val FoscalDarkBackground = Color(0xFF101318)
 val FoscalDarkSurface = Color(0xFF191C21)
-val FoscalDarkSurfaceVariant = Color(0xFF22272E)
+val FoscalDarkCard = Color(0xFF22272E)
 val FoscalDarkOutline = Color(0xFF343A44)

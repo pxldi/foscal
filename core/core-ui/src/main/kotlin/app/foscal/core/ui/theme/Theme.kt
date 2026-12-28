@@ -12,10 +12,17 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import app.foscal.core.model.AccentColor
 
-private fun lightColorsFor(accent: AccentTokens) = lightColorScheme(
+// Every role is set. One left out falls back to Material's own purple-tinted baseline, which is how
+// the track of a switched-off Switch came to be pink.
+//
+// No two surface roles may share a value. A Card picks its text colour by looking its container up
+// in the scheme, and surfaceVariant is found before surfaceContainerLow: while the two were equal,
+// every card title was drawn in the muted onSurfaceVariant and looked disabled.
+fun foscalLightColors(accent: AccentTokens) = lightColorScheme(
     primary = accent.primaryLight,
     onPrimary = Color.White,
     primaryContainer = accent.primaryContainerLight,
@@ -28,18 +35,33 @@ private fun lightColorsFor(accent: AccentTokens) = lightColorScheme(
     onBackground = Color(0xFF1F2328),
     surface = FoscalLightSurface,
     onSurface = Color(0xFF1F2328),
-    surfaceVariant = FoscalLightSurfaceVariant,
-    onSurfaceVariant = Color(0xFF7D8793),
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = FoscalLightSurfaceVariant,
+    surfaceTint = accent.primaryLight,
+    surfaceVariant = Color(0xFFE1E7EF),
+    onSurfaceVariant = Color(0xFF5F6975),
+    surfaceBright = Color(0xFFFDFEFF),
+    surfaceDim = Color(0xFFDCE2EA),
+    surfaceContainerLowest = Color(0xFFFEFFFF),
+    surfaceContainerLow = FoscalLightCard,
     surfaceContainer = Color(0xFFEAEFF5),
     surfaceContainerHigh = Color(0xFFE5EBF2),
-    outline = Color(0xFFC8CED8),
+    surfaceContainerHighest = Color(0xFFDFE6EE),
+    tertiary = accent.secondaryLight,
+    onTertiary = Color.White,
+    tertiaryContainer = accent.secondaryContainerLight,
+    onTertiaryContainer = accent.onSecondaryContainerLight,
+    inverseSurface = Color(0xFF2B3037),
+    inverseOnSurface = Color(0xFFF0F3F7),
+    inversePrimary = accent.primaryDark,
+    // 3:1 on a card: this is the thumb and border of a switched-off Switch.
+    outline = Color(0xFF808A97),
     outlineVariant = FoscalLightOutline,
-    error = Color(0xFFE53935),
+    error = Color(0xFFC92A2A),
+    onError = Color.White,
+    errorContainer = Color(0xFFFFE3E1),
+    onErrorContainer = Color(0xFF6B1210),
 )
 
-private fun darkColorsFor(accent: AccentTokens) = darkColorScheme(
+fun foscalDarkColors(accent: AccentTokens) = darkColorScheme(
     primary = accent.primaryDark,
     onPrimary = accent.onPrimaryDark,
     primaryContainer = accent.primaryContainerDark,
@@ -52,15 +74,29 @@ private fun darkColorsFor(accent: AccentTokens) = darkColorScheme(
     onBackground = Color(0xFFE7EAEE),
     surface = FoscalDarkSurface,
     onSurface = Color(0xFFE7EAEE),
-    surfaceVariant = FoscalDarkSurfaceVariant,
+    surfaceTint = accent.primaryDark,
+    surfaceVariant = Color(0xFF353C46),
     onSurfaceVariant = Color(0xFFA9B1BC),
+    surfaceBright = Color(0xFF3A414B),
+    surfaceDim = Color(0xFF15181D),
     surfaceContainerLowest = Color(0xFF111419),
-    surfaceContainerLow = FoscalDarkSurfaceVariant,
+    surfaceContainerLow = FoscalDarkCard,
     surfaceContainer = Color(0xFF262B33),
     surfaceContainerHigh = Color(0xFF2E343D),
-    outline = Color(0xFF59616C),
+    surfaceContainerHighest = Color(0xFF373E48),
+    tertiary = accent.secondaryDark,
+    onTertiary = accent.onPrimaryDark,
+    tertiaryContainer = accent.secondaryContainerDark,
+    onTertiaryContainer = accent.onSecondaryContainerDark,
+    inverseSurface = Color(0xFFE7EAEE),
+    inverseOnSurface = Color(0xFF1F2328),
+    inversePrimary = accent.onPrimaryContainerLight,
+    outline = Color(0xFF7C8694),
     outlineVariant = FoscalDarkOutline,
     error = Color(0xFFFF6B66),
+    onError = Color(0xFF3B0605),
+    errorContainer = Color(0xFF5C1715),
+    onErrorContainer = Color(0xFFFFDAD7),
 )
 
 /**
@@ -88,8 +124,8 @@ fun FoscalTheme(
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        darkTheme -> darkColorsFor(tokens)
-        else -> lightColorsFor(tokens)
+        darkTheme -> foscalDarkColors(tokens)
+        else -> foscalLightColors(tokens)
     }
     CompositionLocalProvider(LocalIsDarkTheme provides darkTheme) {
         MaterialTheme(
@@ -113,12 +149,17 @@ fun AccentColor.tokens(): AccentTokens = when (this) {
 /**
  * Derives a full accent from a single [seed] color by blending it toward white/black, so any
  * user-picked color yields a coherent light/dark palette without hand-tuning each token.
+ *
+ * In light mode the accent carries white button labels and is drawn as text on white, so a light
+ * seed such as yellow is darkened until both can be read. Dark mode does the reverse for a dark one.
  */
 fun customAccentTokens(seed: Color): AccentTokens = AccentTokens(
-    primaryLight = seed,
+    primaryLight = seed.readableOn(Color.White, toward = Color.Black),
     primaryContainerLight = lerp(seed, Color.White, 0.86f),
     onPrimaryContainerLight = lerp(seed, Color.Black, 0.62f),
-    primaryDark = lerp(seed, Color.White, 0.55f),
+    // Against the lightest dark surface it is drawn on: dialogs, and the snackbar in light mode.
+    primaryDark = lerp(seed, Color.White, 0.55f)
+        .readableOn(Color(0xFF2E343D), toward = Color.White),
     onPrimaryDark = lerp(seed, Color.Black, 0.82f),
     primaryContainerDark = lerp(seed, Color.Black, 0.58f),
     onPrimaryContainerDark = lerp(seed, Color.White, 0.80f),
@@ -132,6 +173,24 @@ fun customAccentTokens(seed: Color): AccentTokens = AccentTokens(
     secondaryContainerDark = lerp(seed, Color.Black, 0.66f),
     onSecondaryContainerDark = lerp(seed, Color.White, 0.72f),
 )
+
+/** Moves this colour [toward] black or white until it has the 4.5:1 contrast text needs. */
+private fun Color.readableOn(background: Color, toward: Color): Color {
+    var amount = 0f
+    var color = this
+    while (color.contrastWith(background) < 4.5f && amount < 1f) {
+        amount += 0.02f
+        color = lerp(this, toward, amount)
+    }
+    return color
+}
+
+/** WCAG contrast ratio between two opaque colours, 1 to 21. */
+fun Color.contrastWith(other: Color): Float {
+    val a = luminance()
+    val b = other.luminance()
+    return (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f)
+}
 
 /**
  * Amber where it is drawn as text rather than as a fill — weekend labels, today's weekday.

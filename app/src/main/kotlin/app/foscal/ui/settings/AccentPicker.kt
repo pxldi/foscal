@@ -24,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -32,6 +34,7 @@ import app.foscal.R
 import app.foscal.core.model.AccentColor
 import app.foscal.core.ui.theme.LocalIsDarkTheme
 import app.foscal.core.ui.theme.tokens
+import app.foscal.ui.contrastColor
 
 /**
  * Accent selector shared by Settings and onboarding: the three presets plus a "Custom" swatch that
@@ -105,7 +108,7 @@ private fun AccentSwatch(
     )
     Column(
         modifier = Modifier
-            .selectable(selected = selected, onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .size(width = 60.dp, height = 78.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -125,7 +128,7 @@ private fun AccentSwatch(
             contentAlignment = Alignment.Center,
         ) {
             if (selected) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White)
+                Icon(Icons.Filled.Check, contentDescription = null, tint = contrastColor(color.toArgb()))
             }
         }
         Text(

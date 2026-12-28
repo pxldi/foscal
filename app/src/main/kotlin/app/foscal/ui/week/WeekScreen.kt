@@ -60,7 +60,7 @@ import app.foscal.ui.common.RecurrenceScopeDialog
 import app.foscal.ui.common.ScopeAction
 import app.foscal.ui.common.TimelineDay
 import app.foscal.ui.common.TimelineEndInset
-import app.foscal.ui.common.TimelineGutterWidth
+import app.foscal.ui.common.timelineGutterWidth
 import app.foscal.ui.common.TimelineLayout
 import app.foscal.ui.common.pageOnSwipe
 import app.foscal.ui.home.BehaviourViewModel
@@ -279,7 +279,7 @@ private fun TimelineDayHeader(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                start = TimelineGutterWidth,
+                start = timelineGutterWidth(),
                 end = TimelineEndInset,
                 top = 4.dp,
                 bottom = 4.dp,
