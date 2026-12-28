@@ -33,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -79,16 +80,22 @@ fun SearchRoute(
     val todayFlow = remember(zone) { Dates.todayFlow(zone) }
     val today by todayFlow.collectAsStateWithLifecycle(initialValue = LocalDate.now(zone))
     val listState = rememberLazyListState()
-    var positionedQuery by remember { mutableStateOf("") }
+    // Saved, like the list position: opening a result takes this screen out of composition, and coming
+    // back used to jump the list to today and open the keyboard over it.
+    var positionedQuery by rememberSaveable { mutableStateOf("") }
+    var focused by rememberSaveable { mutableStateOf(false) }
     var olderRequestedAt by remember { mutableStateOf<Long?>(null) }
     var newerRequestedAt by remember { mutableStateOf<Long?>(null) }
 
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
 
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    LaunchedEffect(Unit) {
+        if (!focused) focusRequester.requestFocus()
+        focused = true
+    }
     LaunchedEffect(query) {
-        positionedQuery = ""
+        if (positionedQuery != query.trim()) positionedQuery = ""
         olderRequestedAt = null
         newerRequestedAt = null
     }
