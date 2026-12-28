@@ -162,9 +162,8 @@ object ReminderFixIntents {
      * last thing that always exists.
      */
     private fun batteryOptimization(context: Context): Intent {
-        // Lint objects on Play's behalf. Play's policy allows this for apps whose core function is
-        // alarms and reminders, which is the category this app already claims for USE_EXACT_ALARM,
-        // and the primary distribution channel here is F-Droid in any case.
+        // Lint warns about a Play Store rule. Foscal is not on the Play Store, and that rule allows
+        // this for apps built around alarms and reminders anyway.
         @Suppress("BatteryLife")
         val direct = Intent(
             Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
