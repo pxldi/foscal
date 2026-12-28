@@ -479,7 +479,12 @@ fun FoscalNavHost(
                 onBack = { navController.popBackStack() },
             )
         }
-        composable(Routes.SEARCH) {
+        composable(
+            route = Routes.SEARCH,
+            // An event opened from the results slides over them, so they hold still underneath.
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+        ) {
             SearchRoute(
                 onBack = { navController.popBackStack() },
                 onOpenEventDetail = { id, instanceStart ->
