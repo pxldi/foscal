@@ -17,6 +17,15 @@ data class GeoPlace(
     val displayName: String,
 )
 
+/** What came back for a place search. */
+sealed interface PlaceSearch {
+    data class Found(val place: GeoPlace) : PlaceSearch
+    data object NoMatch : PlaceSearch
+
+    /** No connection, or a server error. The place may well exist. */
+    data object Failed : PlaceSearch
+}
+
 /**
  * Thin client for OpenStreetMap's Nominatim geocoding service, used only by the opt-in location
  * picker. Both calls send the user's IP and the queried coordinates/text to Nominatim's servers;
@@ -35,21 +44,23 @@ class NominatimGeocoder @Inject constructor() {
         }.getOrNull()
     }
 
-    /** Finds the best-matching place for free-text [query], used to center the picker on open. */
-    suspend fun search(query: String): GeoPlace? = withContext(Dispatchers.IO) {
-        if (query.isBlank()) return@withContext null
+    /** Finds the best-matching place for free-text [query]. */
+    suspend fun search(query: String): PlaceSearch = withContext(Dispatchers.IO) {
+        if (query.isBlank()) return@withContext PlaceSearch.NoMatch
         val url = "$BASE_URL/search?format=jsonv2&limit=1&q=${URLEncoder.encode(query, "UTF-8")}"
-        val body = get(url) ?: return@withContext null
+        val body = get(url) ?: return@withContext PlaceSearch.Failed
         runCatching {
             val results = JSONArray(body)
-            if (results.length() == 0) return@runCatching null
+            if (results.length() == 0) return@runCatching PlaceSearch.NoMatch
             val first = results.getJSONObject(0)
-            GeoPlace(
-                latitude = first.getString("lat").toDouble(),
-                longitude = first.getString("lon").toDouble(),
-                displayName = first.optString("display_name"),
+            PlaceSearch.Found(
+                GeoPlace(
+                    latitude = first.getString("lat").toDouble(),
+                    longitude = first.getString("lon").toDouble(),
+                    displayName = first.optString("display_name"),
+                ),
             )
-        }.getOrNull()
+        }.getOrDefault(PlaceSearch.Failed)
     }
 
     private fun get(url: String): String? {
@@ -65,7 +76,7 @@ class NominatimGeocoder @Inject constructor() {
             if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
             connection.inputStream.bufferedReader().use { it.readText() }
         } catch (_: Exception) {
-            // Any network/parse failure degrades to "no result" — the picker falls back to coords.
+            // The callers tell the user. A failed address lookup falls back to coordinates.
             null
         } finally {
             connection?.disconnect()

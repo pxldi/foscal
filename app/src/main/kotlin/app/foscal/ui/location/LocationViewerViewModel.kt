@@ -4,11 +4,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.foscal.location.NominatimGeocoder
+import app.foscal.location.PlaceSearch
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -19,6 +19,8 @@ data class LocationViewerState(
     val label: String = "",
     /** True when the location text couldn't be geocoded to a point. */
     val notFound: Boolean = false,
+    /** True when the lookup itself failed, so trying again can help. */
+    val failed: Boolean = false,
 )
 
 /**
@@ -37,19 +39,21 @@ class LocationViewerViewModel @Inject constructor(
     val locationText: String = savedStateHandle.get<String>("location").orEmpty()
 
     init {
+        load()
+    }
+
+    fun load() {
+        _state.value = LocationViewerState()
         viewModelScope.launch {
-            val place = geocoder.search(locationText)
-            _state.update {
-                if (place == null) {
-                    it.copy(loading = false, notFound = true)
-                } else {
-                    it.copy(
-                        loading = false,
-                        latitude = place.latitude,
-                        longitude = place.longitude,
-                        label = place.displayName.ifBlank { locationText },
-                    )
-                }
+            _state.value = when (val found = geocoder.search(locationText)) {
+                is PlaceSearch.Found -> LocationViewerState(
+                    loading = false,
+                    latitude = found.place.latitude,
+                    longitude = found.place.longitude,
+                    label = found.place.displayName.ifBlank { locationText },
+                )
+                PlaceSearch.NoMatch -> LocationViewerState(loading = false, notFound = true)
+                PlaceSearch.Failed -> LocationViewerState(loading = false, failed = true)
             }
         }
     }

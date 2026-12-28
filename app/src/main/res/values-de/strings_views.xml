@@ -40,6 +40,9 @@
     <string name="location_pick_title">Ort wählen</string>
     <string name="location_search_hint">Ort oder Adresse suchen</string>
     <string name="location_no_match">Nichts gefunden</string>
+    <string name="location_lookup_failed">OpenStreetMap ist nicht erreichbar. Prüfe deine Verbindung.</string>
+    <string name="location_try_again">Erneut versuchen</string>
+    <string name="location_mine">Meinen Standort anzeigen</string>
     <string name="location_osm_credit">© OpenStreetMap-Mitwirkende</string>
     <string name="location_looking_up">Adresse wird gesucht…</string>
     <string name="location_use_this">Diesen Ort verwenden</string>

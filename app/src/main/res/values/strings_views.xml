@@ -55,6 +55,9 @@
     <string name="location_pick_title">Pick location</string>
     <string name="location_search_hint">Search for a place or address</string>
     <string name="location_no_match">No match found</string>
+    <string name="location_lookup_failed">Couldn\'t reach OpenStreetMap. Check your connection.</string>
+    <string name="location_try_again">Try again</string>
+    <string name="location_mine">Show my location</string>
     <string name="location_osm_credit">© OpenStreetMap contributors</string>
     <string name="location_looking_up">Looking up address…</string>
     <string name="location_use_this">Use this location</string>

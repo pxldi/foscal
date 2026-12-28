@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.foscal.location.NominatimGeocoder
+import app.foscal.location.PlaceSearch
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,9 +28,11 @@ data class LocationPickerState(
     val searching: Boolean = false,
     /** Set when the last search returned nothing, so the screen can say so. */
     val searchNotFound: Boolean = false,
+    /** Set when the last search could not reach the server. */
+    val searchFailed: Boolean = false,
     /** True while reverse-geocoding the confirmed pin. */
     val resolving: Boolean = false,
-    /** When true the screen may center on the device's last-known location (no initial query). */
+    /** When true the screen centers on the last-known location, if it may already read it. */
     val useDeviceLocation: Boolean = false,
     /** A pending recenter for the map; the screen applies it then calls [onCenterConsumed]. */
     val pendingCenter: GeoTarget? = null,
@@ -54,7 +57,7 @@ class LocationPickerViewModel @Inject constructor(
             _state.update { it.copy(preparing = false, useDeviceLocation = true) }
         } else {
             viewModelScope.launch {
-                val place = geocoder.search(query)
+                val place = geocoder.search(query).placeOrNull()
                 _state.update {
                     it.copy(
                         preparing = false,
@@ -69,14 +72,15 @@ class LocationPickerViewModel @Inject constructor(
     /** Forward-geocodes free text typed into the picker and recenters the map on the best match. */
     fun search(query: String) {
         if (query.isBlank() || _state.value.searching) return
-        _state.update { it.copy(searching = true, searchNotFound = false) }
+        _state.update { it.copy(searching = true, searchNotFound = false, searchFailed = false) }
         viewModelScope.launch {
-            val place = geocoder.search(query)
+            val found = geocoder.search(query)
             _state.update {
                 it.copy(
                     searching = false,
-                    searchNotFound = place == null,
-                    pendingCenter = place?.let { p -> GeoTarget(p.latitude, p.longitude, PLACE_ZOOM) },
+                    searchNotFound = found == PlaceSearch.NoMatch,
+                    searchFailed = found == PlaceSearch.Failed,
+                    pendingCenter = found.placeOrNull()?.let { p -> GeoTarget(p.latitude, p.longitude, PLACE_ZOOM) },
                 )
             }
         }
@@ -105,6 +109,8 @@ class LocationPickerViewModel @Inject constructor(
             _state.update { it.copy(resolving = false, result = name) }
         }
     }
+
+    private fun PlaceSearch.placeOrNull() = (this as? PlaceSearch.Found)?.place
 
     private companion object {
         const val PLACE_ZOOM = 15.0
