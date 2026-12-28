@@ -359,6 +359,13 @@ and the accent on controls.
   a hardcoded preset list. `AlarmReminderScheduler` records the request codes it scheduled in
   SharedPreferences and cancels exactly those next time. The registry write is in a `finally`: it is
   the only record of what is armed, so losing it strands every alarm set in that pass.
+- **A code that stays in the registry past its time is a missed reminder.** The receiver removes
+  each code it delivers (`markFired`). What is left was due while the phone was off, and
+  `reschedule` arms it again if the event is not over. `getUpcomingReminders` therefore returns
+  past reminders too. An alarm due less than a minute ago is left alone (`isInFlight`), because its
+  broadcast may still be on the way.
+- **A snooze exists only in `SnoozeAlarms`.** Reminders can be rebuilt from the calendar and a snooze
+  cannot, so each one is stored until it fires and every sync arms the stored ones again.
 - **An all-day reminder anchors to *local* midnight, never to the stored start.** The provider keeps
   all-day events at UTC midnight, so subtracting the offset from `Instances.BEGIN` puts "15 minutes
   before" at 01:45 local in UTC+2 and at 18:45 the *previous day* in UTC-5. Compute triggers with

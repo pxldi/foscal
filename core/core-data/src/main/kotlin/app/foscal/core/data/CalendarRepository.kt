@@ -303,9 +303,12 @@ interface CalendarRepository {
     suspend fun getEventsForExport(calendarIds: Set<Long>): List<ExportEvent>
 
     /**
-     * Reminders to arm between [from] and [to], resolved in [zone], or **null** if any of the
-     * calendar, instance, reminder or attendee reads failed. Cancelled occurrences and events the
-     * user declined carry none.
+     * Reminders of every event between [from] and [to], resolved in [zone], or **null** if any of
+     * the calendar, instance, reminder or attendee reads failed. Cancelled occurrences and events
+     * the user declined carry none.
+     *
+     * Reminders whose time has passed are included. Only the scheduler knows whether one of them
+     * was delivered or missed.
      *
      * The null case matters: an empty list is an instruction to cancel every alarm, and a revoked
      * permission or a provider that is temporarily wedged used to be indistinguishable from
@@ -1800,10 +1803,9 @@ class CalendarContractRepository @Inject constructor(
             calendars = calendars,
         )
 
-        val now = System.currentTimeMillis()
         events.filter { it.id !in declined }.flatMap { event ->
-            minutesByEvent[event.id].orEmpty().mapNotNull { minutes ->
-                val reminder = ScheduledReminder.create(
+            minutesByEvent[event.id].orEmpty().map { minutes ->
+                ScheduledReminder.create(
                     eventId = event.id,
                     calendarId = event.calendarId,
                     title = event.title,
@@ -1813,7 +1815,6 @@ class CalendarContractRepository @Inject constructor(
                     allDay = event.allDay,
                     zone = zone,
                 )
-                reminder.takeIf { it.triggerAtMillis > now }
             }
         }
     }

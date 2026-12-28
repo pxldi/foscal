@@ -42,8 +42,14 @@ class AlarmReminderScheduler @Inject constructor(
         // Cancel exactly what we scheduled last time. Deriving the set to cancel from the *new*
         // reminders instead would strand alarms whose event was deleted, whose reminder was
         // removed, or whose occurrence moved — none of those appear in the new list.
-        for (code in registry.getStringSet(KEY_CODES, emptySet()).orEmpty()) {
-            val requestCode = code.toIntOrNull() ?: continue
+        val now = System.currentTimeMillis()
+        val pending = registry.getStringSet(KEY_CODES, emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
+        val inFlight = reminders
+            .filter { isInFlight(it.triggerAtMillis, now) }
+            .map { alarmKey(it.eventId, it.startMillis, it.minutesBefore) }
+            .filter { it in pending && pendingIntent(it, createIfMissing = false) != null }
+            .toSet()
+        for (requestCode in pending - inFlight) {
             pendingIntent(requestCode, createIfMissing = false)?.let {
                 am.cancel(it)
                 it.cancel()
@@ -51,9 +57,9 @@ class AlarmReminderScheduler @Inject constructor(
         }
         cancelLegacyAlarms(am, reminders)
 
-        val ordered = selectAlarms(reminders, System.currentTimeMillis())
+        val ordered = selectAlarms(reminders, now, missed = pending - inFlight)
 
-        val scheduled = mutableSetOf<String>()
+        val scheduled = inFlight.map { it.toString() }.toMutableSet()
         try {
             for (reminder in ordered) {
                 val requestCode = alarmKey(
@@ -199,6 +205,10 @@ class AlarmReminderScheduler @Inject constructor(
          * cap costs only the most distant reminders, which the next sync re-arms long before they
          * are due.
          *
+         * [missed] holds the keys of alarms that were armed and never fired, because the phone was
+         * off or the app was force-stopped. Those are armed at their past time, so the system
+         * delivers them at once. A past reminder outside that set has fired already.
+         *
          * Kept pure and separate from [reschedule] so the selection rules can be tested without a
          * live AlarmManager.
          */
@@ -206,13 +216,28 @@ class AlarmReminderScheduler @Inject constructor(
             reminders: List<ScheduledReminder>,
             nowMillis: Long,
             max: Int = MAX_ALARMS,
+            missed: Set<Int> = emptySet(),
         ): List<ScheduledReminder> = reminders
             .asSequence()
-            .filter { it.triggerAtMillis > nowMillis }
+            .filter {
+                it.triggerAtMillis > nowMillis ||
+                    alarmKey(it.eventId, it.startMillis, it.minutesBefore) in missed
+            }
             .distinctBy { alarmKey(it.eventId, it.startMillis, it.minutesBefore) }
             .sortedBy { it.triggerAtMillis }
             .take(max)
             .toList()
+
+        /**
+         * Takes a delivered alarm off the registry. What stays there past its time was missed; see
+         * [selectAlarms].
+         */
+        @SuppressLint("ApplySharedPref")
+        fun markFired(context: Context, key: Int) {
+            val registry = context.applicationContext.getSharedPreferences(REGISTRY_PREFS, Context.MODE_PRIVATE)
+            val codes = registry.getStringSet(KEY_CODES, emptySet()).orEmpty()
+            registry.edit().putStringSet(KEY_CODES, codes - key.toString()).commit()
+        }
 
         /**
          * Identifies one reminder of one *occurrence*. [startMillis] must be part of the key:
