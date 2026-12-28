@@ -16,10 +16,6 @@ import java.time.LocalTime
  */
 internal object GermanQuickAdd {
 
-    class DateMatch(val range: IntRange, val date: LocalDate, val endDate: LocalDate? = null)
-
-    class TimeMatch(val range: IntRange, val time: LocalTime, val endTime: LocalTime? = null)
-
     private const val START = """(?<![\p{L}\p{N}])"""
     private const val END = """(?![\p{L}\p{N}])"""
 
@@ -60,7 +56,7 @@ internal object GermanQuickAdd {
     private val noon = regex("""$START(?:zu\s+)?mittags?$END""")
     private val midnight = regex("""${START}mitternacht$END""")
 
-    fun findTime(text: String, use24Hour: Boolean): TimeMatch? {
+    fun findTime(text: String, use24Hour: Boolean): QuickAddTime? {
         spokenTime.findAll(text).forEach { m ->
             val n = hourNumber(m.groupValues[2]) ?: return@forEach
             if (n !in 1..12) return@forEach
@@ -70,7 +66,7 @@ internal object GermanQuickAdd {
                 "viertel vor", "dreiviertel" -> previousHour(n) to 45
                 else -> previousHour(n) to 15
             }
-            return TimeMatch(m.range, LocalTime.of(spokenHour(hour12, m.groupValues[3]), minute))
+            return QuickAddTime(m.range, LocalTime.of(spokenHour(hour12, m.groupValues[3]), minute))
         }
         timeRange.findAll(text).forEach { m ->
             val hasMarker = m.groupValues[1].isNotEmpty()
@@ -81,12 +77,12 @@ internal object GermanQuickAdd {
             if (!hasMarker && !hasUhr && !colon) return@forEach
             val start = writtenTime(m.groupValues[2], m.groupValues[4], use24Hour) ?: return@forEach
             val end = writtenTime(m.groupValues[5], m.groupValues[7], use24Hour) ?: return@forEach
-            return TimeMatch(m.range, start, end)
+            return QuickAddTime(m.range, start, end)
         }
         clockTime.findAll(text).forEach { m ->
             val time = timeOf(m.groupValues[1], m.groupValues[2], m.groupValues[3], use24Hour)
                 ?: return@forEach
-            return TimeMatch(m.range, time)
+            return QuickAddTime(m.range, time)
         }
         atTime.findAll(text).forEach { m ->
             val time = if (m.groupValues[3].isNotEmpty()) {
@@ -100,10 +96,10 @@ internal object GermanQuickAdd {
                     else -> null
                 }
             } ?: return@forEach
-            return TimeMatch(m.range, time)
+            return QuickAddTime(m.range, time)
         }
-        noon.find(text)?.let { return TimeMatch(it.range, LocalTime.of(12, 0)) }
-        midnight.find(text)?.let { return TimeMatch(it.range, LocalTime.of(0, 0)) }
+        noon.find(text)?.let { return QuickAddTime(it.range, LocalTime.of(12, 0)) }
+        midnight.find(text)?.let { return QuickAddTime(it.range, LocalTime.of(0, 0)) }
         return null
     }
 
@@ -204,7 +200,7 @@ internal object GermanQuickAdd {
     // Case-sensitive on purpose: "So" and "Do" read as weekdays only as the capitalised abbreviation.
     private val weekdayAbbreviation = Regex("""$START(?:am\s+)?($WEEKDAY_ABBREVIATIONS)$END(\.)?""")
 
-    fun findDate(text: String, today: LocalDate): DateMatch? {
+    fun findDate(text: String, today: LocalDate): QuickAddDate? {
         dateRange.findAll(text).forEach { m ->
             val g = m.groupValues
             val end = dateOf(g[5], g[6], g[7], g[8], g[9], today) ?: return@forEach
@@ -216,33 +212,33 @@ internal object GermanQuickAdd {
             }
             val start = safeDate(startYear, startMonth, g[1].toInt()) ?: return@forEach
             if (start.isAfter(end)) return@forEach
-            return DateMatch(m.range, start, end)
+            return QuickAddDate(m.range, start, end)
         }
         singleDate.findAll(text).forEach { m ->
             val g = m.groupValues
             val date = dateOf(g[1], g[2], g[3], g[4], g[5], today) ?: return@forEach
-            return DateMatch(m.range, date)
+            return QuickAddDate(m.range, date)
         }
-        todayWord.find(text)?.let { return DateMatch(it.range, today) }
-        dayAfterTomorrow.find(text)?.let { return DateMatch(it.range, today.plusDays(2)) }
+        todayWord.find(text)?.let { return QuickAddDate(it.range, today) }
+        dayAfterTomorrow.find(text)?.let { return QuickAddDate(it.range, today.plusDays(2)) }
         tomorrow.findAll(text).forEach { m ->
             // "am Morgen" and "guten Morgen" are the morning, not tomorrow.
             val before = text.substring(0, m.range.first).trimEnd().substringAfterLast(' ').lowercase()
             if (before == "am" || before == "guten") return@forEach
-            return DateMatch(m.range, today.plusDays(1))
+            return QuickAddDate(m.range, today.plusDays(1))
         }
         nextWeekday.find(text)?.let { m ->
             val day = weekdayOf(m.groupValues[1]) ?: return@let
-            return DateMatch(m.range, QuickAddParser.nextAfter(today, day, strict = true))
+            return QuickAddDate(m.range, QuickAddParser.nextAfter(today, day, strict = true))
         }
         weekday.find(text)?.let { m ->
             val day = weekdayOf(m.groupValues[1]) ?: return@let
-            return DateMatch(m.range, QuickAddParser.nextAfter(today, day, strict = false))
+            return QuickAddDate(m.range, QuickAddParser.nextAfter(today, day, strict = false))
         }
         weekdayAbbreviation.findAll(text).forEach { m ->
             if (!readsAsAbbreviation(m, text)) return@forEach
             val day = weekdayOf(m.groupValues[1]) ?: return@forEach
-            return DateMatch(m.range, QuickAddParser.nextAfter(today, day, strict = false))
+            return QuickAddDate(m.range, QuickAddParser.nextAfter(today, day, strict = false))
         }
         return null
     }

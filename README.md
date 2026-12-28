@@ -39,7 +39,7 @@ not on the Play Store or F-Droid.
 - Reminders at the exact minute, with snooze
 - Attendees: invite by email, see who accepted, answer invitations
 - A Join button for Meet, Zoom, Teams, Webex, Jitsi, Whereby and Nextcloud Talk links
-- Quick add understands "Dentist Friday 9:30am", and in German also "Urlaub vom 19. bis 23. Okt"
+- Quick add understands "Dentist Friday 2-4pm" and "Holiday Oct 19-23", and the same in German
 
 **Calendars**
 - Local calendars that work without an account
