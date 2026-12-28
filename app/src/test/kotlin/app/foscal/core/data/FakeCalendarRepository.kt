@@ -40,7 +40,7 @@ class FakeCalendarRepository(
     /** Calendar ids whose `VISIBLE` or `SYNC_EVENTS` write the provider refuses. */
     var refuseCalendarWritesFor: Set<Long> = emptySet()
 
-    enum class Op { CREATE, UPDATE, UPDATE_INSTANCE, UPDATE_FOLLOWING, DELETE, DELETE_INSTANCE, DELETE_FOLLOWING }
+    enum class Op { CREATE, UPDATE, UPDATE_INSTANCE, UPDATE_FOLLOWING, UPDATE_SERIES, DELETE, DELETE_INSTANCE, DELETE_FOLLOWING }
 
     var lastOp: Op? = null
         private set
@@ -225,6 +225,24 @@ class FakeCalendarRepository(
 
     override suspend fun updateEvent(eventId: Long, input: EventInput): Boolean {
         lastOp = Op.UPDATE
+        lastWritten = input
+        return !refuseWrites
+    }
+
+    /** Every `updateEventSeries` call, as (eventId, edited occurrence, input). */
+    val seriesUpdates = mutableListOf<Triple<Long, Long, EventInput>>()
+    var lastKeepRule: Boolean? = null
+        private set
+
+    override suspend fun updateEventSeries(
+        eventId: Long,
+        instanceStartMillis: Long,
+        input: EventInput,
+        keepRule: Boolean,
+    ): Boolean {
+        lastOp = Op.UPDATE_SERIES
+        lastKeepRule = keepRule
+        seriesUpdates += Triple(eventId, instanceStartMillis, input)
         lastWritten = input
         return !refuseWrites
     }

@@ -1,13 +1,16 @@
 package app.foscal.core.data
 
+import android.content.ContentProviderOperation
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.content.OperationApplicationException
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.RemoteException
 import android.provider.CalendarContract
 import app.foscal.core.model.Attendee
 import app.foscal.core.model.AttendeeStatus
@@ -22,6 +25,7 @@ import app.foscal.core.model.Frequency
 import app.foscal.core.model.Ics
 import app.foscal.core.model.RecurrenceRules
 import app.foscal.core.model.ScheduledReminder
+import app.foscal.core.model.SeriesShift
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -186,8 +190,32 @@ interface CalendarRepository {
 
     suspend fun createEvent(input: EventInput): Long?
 
+    /**
+     * Writes [input] over an event that does not repeat, or over one edited occurrence. A series
+     * goes through [updateEventSeries]. A changed calendar moves the event there under a new id.
+     */
     suspend fun updateEvent(eventId: Long, input: EventInput): Boolean
 
+    /**
+     * Applies an edit of one occurrence to its whole series.
+     *
+     * [input] describes the occurrence at [instanceStartMillis] as it should become, the way an
+     * editor or a drag has it. The series moves by the same amount, and so do its rule, its end and
+     * its edited and removed occurrences. With [keepRule] the stored rule is kept, moved to its new
+     * days; otherwise [EventInput.rrule] replaces it, and a frequency of NONE turns the series into
+     * the one event [input] describes.
+     *
+     * False, with nothing written, when the kept rule cannot be moved to another day: "the 1st and
+     * the 15th" has no equivalent a day later.
+     */
+    suspend fun updateEventSeries(
+        eventId: Long,
+        instanceStartMillis: Long,
+        input: EventInput,
+        keepRule: Boolean,
+    ): Boolean
+
+    /** Removes an event with its whole series, or cancels it if it is one edited occurrence. */
     suspend fun deleteEvent(eventId: Long): Boolean
 
     /**
@@ -347,6 +375,19 @@ class CalendarContractRepository @Inject constructor(
         0
     } catch (_: IllegalArgumentException) {
         0
+    }
+
+    /** Applies [operations] together, or none of them. */
+    private fun safeApply(operations: ArrayList<ContentProviderOperation>): Boolean = try {
+        resolver.applyBatch(CalendarContract.AUTHORITY, operations).last().let { (it.count ?: 0) > 0 }
+    } catch (_: SecurityException) {
+        false
+    } catch (_: IllegalArgumentException) {
+        false
+    } catch (_: OperationApplicationException) {
+        false
+    } catch (_: RemoteException) {
+        false
     }
 
     override fun getCalendarUri(calendarId: Long): Uri =
@@ -707,22 +748,48 @@ class CalendarContractRepository @Inject constructor(
             safeUpdate(getCalendarUri(calendarId), values, null, null) > 0
         }
 
-    override suspend fun createEvent(input: EventInput): Long? = withContext(Dispatchers.IO) {
-        val values = eventToContentValues(input)
+    override suspend fun createEvent(input: EventInput): Long? =
+        withContext(Dispatchers.IO) { insertEvent(input, copyOf = null) }
+
+    /**
+     * Inserts [input] as a new event. With [copyOf], what [EventInput] does not carry comes from
+     * that event: its visibility, its availability, how each reminder is delivered, and the guests
+     * when [input] has none of its own.
+     */
+    private fun insertEvent(input: EventInput, copyOf: Long?): Long? {
+        val values = ContentValues()
+        if (copyOf != null) values.putAll(readUnmodelledColumns(copyOf))
+        values.putAll(eventToContentValues(input))
         val newId = safeInsert(CalendarContract.Events.CONTENT_URI, values)
-            ?.let { ContentUris.parseId(it) } ?: return@withContext null
-        setReminders(newId, input.reminderMinutes)
-        writeAttendees(newId, input.attendees)
+            ?.let { ContentUris.parseId(it) } ?: return null
+        insertReminders(newId, input.reminderMinutes, copyOf?.let(::readReminders).orEmpty())
+        writeAttendees(newId, input.attendees ?: copyOf?.let(::readAttendees))
         // AOSP links a recurrence exception to its master through the master's _sync_id. Events on
         // local calendars have no sync adapter to assign one, so we mint it ourselves — without it,
         // inserting an exception silently wipes the rest of the series. CalDAV calendars are left
         // alone; DAVx⁵ owns their sync ids.
         ensureLocalSyncId(newId, input.calendarId)
-        newId
+        return newId
     }
 
-    private fun ensureLocalSyncId(eventId: Long, calendarId: Long) {
-        val account = localAccountFor(calendarId) ?: return
+    /** Columns an event may have that [EventInput] leaves alone, and a copy would otherwise lose. */
+    private fun readUnmodelledColumns(eventId: Long): ContentValues {
+        val columns = arrayOf(CalendarContract.Events.ACCESS_LEVEL, CalendarContract.Events.AVAILABILITY)
+        val values = ContentValues()
+        safeQuery(eventUri(eventId), columns, null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+                columns.forEachIndexed { i, column -> if (!c.isNull(i)) values.put(column, c.getInt(i)) }
+            }
+        }
+        return values
+    }
+
+    private fun eventUri(eventId: Long): Uri =
+        ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId)
+
+    /** Gives an event on a local calendar a sync id. Returns whether the calendar is local. */
+    private fun ensureLocalSyncId(eventId: Long, calendarId: Long): Boolean {
+        val account = localAccountFor(calendarId) ?: return false
         val values = ContentValues().apply {
             put(CalendarContract.Events._SYNC_ID, "foscal-${java.util.UUID.randomUUID()}")
         }
@@ -731,12 +798,12 @@ class CalendarContractRepository @Inject constructor(
             .appendQueryParameter(CalendarContract.Events.ACCOUNT_NAME, account.first)
             .appendQueryParameter(CalendarContract.Events.ACCOUNT_TYPE, account.second)
             .build()
-        safeUpdate(
+        return safeUpdate(
             uri,
             values,
             "${CalendarContract.Events._ID} = ?",
             arrayOf(eventId.toString()),
-        )
+        ) > 0
     }
 
     /** Returns (accountName, accountType) if the calendar is a local (non-synced) one, else null. */
@@ -760,22 +827,168 @@ class CalendarContractRepository @Inject constructor(
 
     override suspend fun updateEvent(eventId: Long, input: EventInput): Boolean =
         withContext(Dispatchers.IO) {
-            val values = eventToContentValues(input)
-            val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId)
-            val rows = safeUpdate(uri, values, null, null)
-            if (rows > 0) {
-                deleteReminders(eventId)
-                setReminders(eventId, input.reminderMinutes)
-                writeAttendees(eventId, input.attendees)
-                true
-            } else {
-                false
+            val calendarId = calendarOf(eventId) ?: return@withContext false
+            if (calendarId != input.calendarId) return@withContext moveToCalendar(eventId, input)
+            if (safeUpdate(eventUri(eventId), eventToContentValues(input), null, null) <= 0) {
+                return@withContext false
             }
+            updateReminders(eventId, input.reminderMinutes)
+            writeAttendees(eventId, input.attendees)
+            true
         }
 
+    private fun calendarOf(eventId: Long): Long? = safeQuery(
+        eventUri(eventId),
+        arrayOf(CalendarContract.Events.CALENDAR_ID),
+        null,
+        null,
+        null,
+    )?.use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+
+    /**
+     * Copies an event to [EventInput.calendarId] and removes the original.
+     *
+     * Rewriting `CALENDAR_ID` in place looked like it worked. But the row kept the sync id its old
+     * calendar gave it, so the old account never heard of a deletion and the new one was handed an
+     * event it had never stored.
+     */
+    private suspend fun moveToCalendar(eventId: Long, input: EventInput): Boolean {
+        val newId = insertEvent(input, copyOf = eventId) ?: return false
+        if (deleteEvent(eventId)) return true
+        safeDelete(eventUri(newId), null, null)
+        return false
+    }
+
+    override suspend fun updateEventSeries(
+        eventId: Long,
+        instanceStartMillis: Long,
+        input: EventInput,
+        keepRule: Boolean,
+    ): Boolean = withContext(Dispatchers.IO) {
+        val master = loadMaster(eventId) ?: return@withContext false
+        if (!keepRule && input.frequency == Frequency.NONE) {
+            return@withContext endRepeat(eventId, master, input)
+        }
+        val shift = master.shiftTo(instanceStartMillis, input)
+        val rrule = if (keepRule) shift.rrule else input.rrule
+        val start = shift.instant(Instant.ofEpochMilli(master.dtStart))
+        if (start == null || (keepRule && rrule == null)) return@withContext false
+        val exceptions = readExceptions(eventId, master) ?: return@withContext false
+        val series = input.copy(
+            start = start,
+            end = start.plusMillis(input.end.toEpochMilli() - input.start.toEpochMilli()),
+            rrule = rrule,
+            // Only a "does it repeat" switch beside an explicit rule, and a kept rule can have a
+            // FREQ this app reads as NONE.
+            frequency = if (input.frequency == Frequency.NONE) Frequency.DAILY else input.frequency,
+        )
+        if (input.calendarId != master.calendarId) {
+            return@withContext moveSeriesToCalendar(eventId, master, exceptions, shift, series)
+        }
+        val values = eventToContentValues(series)
+        val operations = arrayListOf<ContentProviderOperation>()
+        if (shift.changesTimes) {
+            // An exception replaces the occurrence whose original time it names. Left at the old
+            // times they replaced nothing: removed occurrences came back and edited ones doubled.
+            exceptions.forEach { row ->
+                val moved = row.moveWith(shift, input.allDay) ?: return@forEach
+                operations += ContentProviderOperation.newUpdate(eventUri(row.id)).withValues(moved).build()
+            }
+            putDates(values, CalendarContract.Events.EXDATE, master.exdate, shift)
+            putDates(values, CalendarContract.Events.RDATE, master.rdate, shift)
+        }
+        // Last, because the provider rebuilds the series' Instances, its exceptions among them, on
+        // this write. One batch, so a refused row leaves the series as it was.
+        operations += ContentProviderOperation.newUpdate(eventUri(eventId)).withValues(values).build()
+        if (!safeApply(operations)) return@withContext false
+        updateReminders(eventId, input.reminderMinutes)
+        writeAttendees(eventId, input.attendees)
+        true
+    }
+
+    /** Turns a series into the single event [input] describes, without its edited occurrences. */
+    private fun endRepeat(eventId: Long, master: MasterEvent, input: EventInput): Boolean {
+        if (input.calendarId != master.calendarId) {
+            val newId = insertEvent(input, copyOf = eventId) ?: return false
+            if (safeDelete(eventUri(eventId), null, null) > 0) return true
+            safeDelete(eventUri(newId), null, null)
+            return false
+        }
+        val values = eventToContentValues(input).apply {
+            putNull(CalendarContract.Events.EXDATE)
+            putNull(CalendarContract.Events.RDATE)
+        }
+        if (safeUpdate(eventUri(eventId), values, null, null) <= 0) return false
+        deleteExceptionsFrom(eventId, master, Long.MIN_VALUE)
+        updateReminders(eventId, input.reminderMinutes)
+        writeAttendees(eventId, input.attendees)
+        return true
+    }
+
+    /** [moveToCalendar] for a series: its removed and edited occurrences go along. */
+    private suspend fun moveSeriesToCalendar(
+        eventId: Long,
+        master: MasterEvent,
+        exceptions: List<SeriesException>,
+        shift: SeriesShift,
+        series: EventInput,
+    ): Boolean {
+        val (removed, edited) = exceptions.partition { it.cancelled }
+        val exdates = RecurrenceRules.parseProviderDates(master.exdate) +
+            removed.map { Instant.ofEpochMilli(it.originalStart) }
+        val newId = insertEvent(
+            series.copy(exdates = exdates.mapNotNull(shift::instant)),
+            copyOf = eventId,
+        ) ?: return false
+        val copied = edited.all { row ->
+            val original = shift.instant(Instant.ofEpochMilli(row.originalStart)) ?: return@all true
+            val event = masterEvent(row.id) ?: return@all false
+            val start = if (row.start == row.originalStart) original else event.start
+            replaceOccurrence(
+                newId,
+                original.toEpochMilli(),
+                EventInput(
+                    calendarId = series.calendarId,
+                    title = event.title,
+                    location = event.location,
+                    description = event.description,
+                    start = start,
+                    end = start.plusMillis(event.durationMillis),
+                    allDay = event.allDay,
+                    timezone = event.timezone ?: series.timezone,
+                    reminderMinutes = readReminders(row.id).map { it.minutes },
+                    color = getEventColor(row.id),
+                ),
+                copyOf = row.id,
+            )
+        }
+        if (copied && safeDelete(eventUri(eventId), null, null) > 0) return true
+        safeDelete(eventUri(newId), null, null)
+        return false
+    }
+
     override suspend fun deleteEvent(eventId: Long): Boolean = withContext(Dispatchers.IO) {
-        val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId)
-        safeDelete(uri, null, null) > 0
+        // Deleting the row of an edited occurrence brings the original one back. Cancelling it is
+        // what removes that day from the series, here and on the server.
+        if (seriesOf(eventId) != null) {
+            val values = ContentValues().apply {
+                put(CalendarContract.Events.STATUS, CalendarContract.Events.STATUS_CANCELED)
+            }
+            return@withContext safeUpdate(eventUri(eventId), values, null, null) > 0
+        }
+        safeDelete(eventUri(eventId), null, null) > 0
+    }
+
+    /** The series [eventId] is an edited occurrence of, or null if it is none or that is gone. */
+    private fun seriesOf(eventId: Long): Long? {
+        val masterId = safeQuery(
+            eventUri(eventId),
+            arrayOf(CalendarContract.Events.ORIGINAL_ID),
+            null,
+            null,
+            null,
+        )?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null } ?: return null
+        return masterId.takeIf { masterEvent(it) != null }
     }
 
     override suspend fun updateEventInstance(
@@ -783,6 +996,32 @@ class CalendarContractRepository @Inject constructor(
         instanceStartMillis: Long,
         input: EventInput,
     ): Boolean = withContext(Dispatchers.IO) {
+        replaceOccurrence(eventId, instanceStartMillis, input, copyOf = eventId)
+    }
+
+    /**
+     * Puts [input] in place of the occurrence at [instanceStartMillis]. [copyOf] is where the parts
+     * of the event that [input] does not carry come from.
+     *
+     * It becomes an exception row where the provider can link one to the series. On a synced
+     * calendar that needs the sync id the server's first answer brings, and an exception inserted
+     * before it wipes the series. Until then, and for an occurrence going to another calendar, the
+     * occurrence is taken out of the series and written as an event of its own.
+     */
+    private suspend fun replaceOccurrence(
+        eventId: Long,
+        instanceStartMillis: Long,
+        input: EventInput,
+        copyOf: Long,
+    ): Boolean {
+        val master = loadMaster(eventId) ?: return false
+        if (input.calendarId != master.calendarId || !canTakeExceptions(eventId, master)) {
+            val single = input.copy(frequency = Frequency.NONE, rrule = null)
+            val newId = insertEvent(single, copyOf) ?: return false
+            if (deleteEventInstance(eventId, instanceStartMillis)) return true
+            safeDelete(eventUri(newId), null, null)
+            return false
+        }
         // The exception overrides the single occurrence identified by ORIGINAL_INSTANCE_TIME.
         // The provider derives the base series from DURATION, so an exception must express its
         // length as DURATION too — supplying DTEND is rejected ("Exceptions can't overwrite dtend").
@@ -809,26 +1048,36 @@ class CalendarContractRepository @Inject constructor(
             CalendarContract.Events.CONTENT_EXCEPTION_URI,
             eventId,
         )
-        val result = safeInsert(uri, values) ?: return@withContext false
+        val result = safeInsert(uri, values) ?: return false
         val newId = ContentUris.parseId(result)
         if (newId > 0) {
             // The provider seeds the exception row by copying the master's children, reminders
             // included, so inserting the editor's set on top of that would leave the occurrence with
-            // both. Reminders are all-or-nothing: clear first, then write the complete set.
-            deleteReminders(newId)
-            setReminders(newId, input.reminderMinutes)
+            // both. The seeded rows that are still wanted stay, and the rest go.
+            updateReminders(newId, input.reminderMinutes)
             // Attendees are seeded from the master the same way, but a null list here means the
             // caller has no guest list of its own — and for one occurrence of a series that is the
             // right answer: it keeps the series' guests rather than dropping them.
             writeAttendees(newId, input.attendees)
         }
-        true
+        return true
     }
+
+    /**
+     * Whether an exception row can be linked to the series. On a local calendar nobody else will
+     * ever assign the sync id, so a series another app created there gets one here.
+     */
+    private fun canTakeExceptions(eventId: Long, master: MasterEvent): Boolean =
+        master.syncId != null || ensureLocalSyncId(eventId, master.calendarId)
 
     override suspend fun deleteEventInstance(
         eventId: Long,
         instanceStartMillis: Long,
     ): Boolean = withContext(Dispatchers.IO) {
+        val master = loadMaster(eventId) ?: return@withContext false
+        if (!canTakeExceptions(eventId, master)) {
+            return@withContext addExdate(eventId, master, instanceStartMillis)
+        }
         val values = ContentValues().apply {
             put(CalendarContract.Events.ORIGINAL_INSTANCE_TIME, instanceStartMillis)
             put(CalendarContract.Events.STATUS, CalendarContract.Events.STATUS_CANCELED)
@@ -840,6 +1089,15 @@ class CalendarContractRepository @Inject constructor(
         safeInsert(uri, values) != null
     }
 
+    /** Takes one occurrence out of the series through its `EXDATE` column. */
+    private fun addExdate(eventId: Long, master: MasterEvent, instanceStartMillis: Long): Boolean {
+        val dates = RecurrenceRules.parseProviderDates(master.exdate) + Instant.ofEpochMilli(instanceStartMillis)
+        val values = master.timeColumns().apply {
+            put(CalendarContract.Events.EXDATE, formatProviderDates(dates))
+        }
+        return safeUpdate(eventUri(eventId), values, null, null) > 0
+    }
+
     override suspend fun updateEventFollowing(
         eventId: Long,
         instanceStartMillis: Long,
@@ -849,14 +1107,19 @@ class CalendarContractRepository @Inject constructor(
         val master = loadMaster(eventId) ?: return@withContext false
         val occurrencesBefore = countOccurrencesBefore(eventId, master, instanceStartMillis)
             ?: return@withContext false
+        val shift = master.shiftTo(instanceStartMillis, input)
         // The following series takes the user's edited values. When the recurrence rule was left
-        // untouched, keep the original pattern but rebase a COUNT end so the series length is
-        // preserved; when the user changed recurrence, apply their rule verbatim from [input].
+        // untouched, keep the original pattern, moved to the days the split was moved to, but
+        // rebase a COUNT end so the series length is preserved; when the user changed recurrence,
+        // apply their rule verbatim from [input].
         val followingRrule: String?
         val followingFrequency: Frequency
         if (rebaseCount) {
             followingFrequency = RecurrenceRules.parse(master.rrule).frequency
-            followingRrule = RecurrenceRules.rebaseFollowing(master.rrule, occurrencesBefore)
+            followingRrule = RecurrenceRules.rebaseFollowing(
+                shift.rrule ?: return@withContext false,
+                occurrencesBefore,
+            )
             // A FREQ this app does not model (HOURLY) parses to NONE, and the provider would be
             // handed the new series as a one-off. Refusing leaves the series whole.
             if (followingFrequency == Frequency.NONE) return@withContext false
@@ -864,19 +1127,36 @@ class CalendarContractRepository @Inject constructor(
             followingFrequency = input.frequency
             followingRrule = input.rrule
         }
-        // A caller with no guest list of its own (a drag, or an event the user did not organize)
-        // passes null. For a new series null would mean "nobody", so the master's list is copied.
-        val attendees = input.attendees ?: readAttendees(eventId)
+        // Occurrences removed after the split stay removed. Edited ones do not come along, see
+        // [deleteExceptionsFrom].
+        val exdates = input.exdates ?: removedFrom(eventId, master, instanceStartMillis)
+            ?.mapNotNull(shift::instant)
+            ?: return@withContext false
         // Create first, so a refused insert changes nothing. A refused truncate then takes the new
-        // series back out rather than leaving the occurrences on the calendar twice.
-        val newId = createEvent(
-            input.copy(frequency = followingFrequency, rrule = followingRrule, attendees = attendees),
+        // series back out rather than leaving the occurrences on the calendar twice. A caller with
+        // no guest list of its own (a drag, or an event the user did not organize) passes null,
+        // and the copy brings the series' guests over.
+        val newId = insertEvent(
+            input.copy(
+                frequency = followingFrequency,
+                rrule = followingRrule,
+                exdates = exdates.takeIf { it.isNotEmpty() },
+            ),
+            copyOf = eventId,
         ) ?: return@withContext false
         if (!truncateSeries(eventId, master, instanceStartMillis)) {
             safeDelete(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, newId), null, null)
             return@withContext false
         }
         true
+    }
+
+    /** The occurrences from [fromMillis] on that the user or the server removed from the series. */
+    private fun removedFrom(eventId: Long, master: MasterEvent, fromMillis: Long): List<Instant>? {
+        val cancelled = readExceptions(eventId, master)?.filter { it.cancelled } ?: return null
+        val dates = RecurrenceRules.parseProviderDates(master.exdate) +
+            cancelled.map { Instant.ofEpochMilli(it.originalStart) }
+        return dates.filter { it.toEpochMilli() >= fromMillis }.distinct()
     }
 
     override suspend fun deleteEventFollowing(
@@ -897,9 +1177,32 @@ class CalendarContractRepository @Inject constructor(
         val calendarId: Long,
         val duration: String?,
         val exdate: String?,
+        val rdate: String?,
     ) {
-        fun zone(): ZoneId = timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() }
-            ?: ZoneId.systemDefault()
+        /** Every column that decides where the series' occurrences are, as stored. */
+        fun timeColumns(): ContentValues = ContentValues().apply {
+            put(CalendarContract.Events.DTSTART, dtStart)
+            put(CalendarContract.Events.RRULE, rrule)
+            put(CalendarContract.Events.DURATION, duration)
+            put(CalendarContract.Events.EVENT_TIMEZONE, timezone)
+            put(CalendarContract.Events.ALL_DAY, if (allDay) 1 else 0)
+        }
+
+        /** How the series moves when its occurrence at [instanceStartMillis] becomes [input]. */
+        fun shiftTo(instanceStartMillis: Long, input: EventInput): SeriesShift = SeriesShift.of(
+            rrule = rrule,
+            from = Instant.ofEpochMilli(instanceStartMillis),
+            to = input.start,
+            fromZone = zoneFor(allDay, timezone),
+            toZone = zoneFor(input.allDay, input.timezone),
+            fromAllDay = allDay,
+            toAllDay = input.allDay,
+        )
+
+        private fun zoneFor(allDay: Boolean, timezone: String?): ZoneId = when {
+            allDay -> java.time.ZoneOffset.UTC
+            else -> timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneId.systemDefault()
+        }
     }
 
     private fun loadMaster(eventId: Long): MasterEvent? {
@@ -912,6 +1215,7 @@ class CalendarContractRepository @Inject constructor(
             CalendarContract.Events.CALENDAR_ID,
             CalendarContract.Events.DURATION,
             CalendarContract.Events.EXDATE,
+            CalendarContract.Events.RDATE,
         )
         return safeQuery(
             ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId),
@@ -930,6 +1234,7 @@ class CalendarContractRepository @Inject constructor(
                 calendarId = c.getLong(5),
                 duration = c.getString(6),
                 exdate = c.getString(7),
+                rdate = c.getString(8),
             )
         }
     }
@@ -950,7 +1255,7 @@ class CalendarContractRepository @Inject constructor(
         val inRange = { millis: Long -> millis >= master.dtStart && millis < splitMillis }
         val starts = mutableSetOf<Long>()
         starts += instanceStartsBefore(eventId, master.dtStart, splitMillis) ?: return null
-        starts += exceptionStarts(eventId, master)?.filter(inRange) ?: return null
+        starts += readExceptions(eventId, master)?.map { it.originalStart }?.filter(inRange) ?: return null
         starts += RecurrenceRules.parseProviderDates(master.exdate).map(Instant::toEpochMilli).filter(inRange)
         return starts.size
     }
@@ -978,11 +1283,34 @@ class CalendarContractRepository @Inject constructor(
         }
     }
 
-    /**
-     * `ORIGINAL_INSTANCE_TIME` of every exception row of the master, edited or cancelled, matched
-     * the way [deleteExceptionsFrom] matches them.
-     */
-    private fun exceptionStarts(masterId: Long, master: MasterEvent): List<Long>? {
+    /** One occurrence of a series that was edited or cancelled, which the provider keeps as a row. */
+    private data class SeriesException(
+        val id: Long,
+        /** When the occurrence was before it was touched, which is what ties it to the series. */
+        val originalStart: Long,
+        val start: Long,
+        val end: Long?,
+        val cancelled: Boolean,
+    ) {
+        /**
+         * The columns that keep this row on its occurrence after [shift], or null if the series has
+         * no such occurrence any more. An occurrence the user had given its own time keeps it.
+         */
+        fun moveWith(shift: SeriesShift, allDay: Boolean): ContentValues? {
+            val moved = shift.instant(Instant.ofEpochMilli(originalStart))?.toEpochMilli() ?: return null
+            return ContentValues().apply {
+                put(CalendarContract.Events.ORIGINAL_INSTANCE_TIME, moved)
+                put(CalendarContract.Events.ORIGINAL_ALL_DAY, if (allDay) 1 else 0)
+                if (start == originalStart && end != null) {
+                    put(CalendarContract.Events.DTSTART, moved)
+                    put(CalendarContract.Events.DTEND, end + (moved - originalStart))
+                }
+            }
+        }
+    }
+
+    /** Every exception row of the master, matched the way [deleteExceptionsFrom] matches them. */
+    private fun readExceptions(masterId: Long, master: MasterEvent): List<SeriesException>? {
         val link = if (master.syncId != null) {
             "(${CalendarContract.Events.ORIGINAL_ID} = ? OR ${CalendarContract.Events.ORIGINAL_SYNC_ID} = ?)"
         } else {
@@ -991,13 +1319,30 @@ class CalendarContractRepository @Inject constructor(
         val args = listOfNotNull(masterId.toString(), master.syncId, master.calendarId.toString())
         return safeQuery(
             CalendarContract.Events.CONTENT_URI,
-            arrayOf(CalendarContract.Events.ORIGINAL_INSTANCE_TIME),
-            "$link AND ${CalendarContract.Events.CALENDAR_ID} = ?",
+            arrayOf(
+                CalendarContract.Events._ID,
+                CalendarContract.Events.ORIGINAL_INSTANCE_TIME,
+                CalendarContract.Events.DTSTART,
+                CalendarContract.Events.DTEND,
+                CalendarContract.Events.STATUS,
+            ),
+            "$link AND ${CalendarContract.Events.CALENDAR_ID} = ? AND ${CalendarContract.Events.DELETED} != 1",
             args.toTypedArray(),
             null,
         )?.use { c ->
             buildList {
-                while (c.moveToNext()) if (!c.isNull(0)) add(c.getLong(0))
+                while (c.moveToNext()) {
+                    if (c.isNull(1)) continue
+                    add(
+                        SeriesException(
+                            id = c.getLong(0),
+                            originalStart = c.getLong(1),
+                            start = c.getLong(2),
+                            end = if (c.isNull(3)) null else c.getLong(3),
+                            cancelled = c.getInt(4) == CalendarContract.Events.STATUS_CANCELED,
+                        ),
+                    )
+                }
             }
         }
     }
@@ -1030,13 +1375,7 @@ class CalendarContractRepository @Inject constructor(
         // decides from the update alone whether the event recurs. An RRULE on its own therefore
         // left the old expansion in place, every occurrence past the split still drawn, and DTSTART
         // without the RRULE re-expanded the series as a one-off. So the time columns go together.
-        val values = ContentValues().apply {
-            put(CalendarContract.Events.DTSTART, master.dtStart)
-            put(CalendarContract.Events.RRULE, truncated)
-            put(CalendarContract.Events.DURATION, master.duration)
-            put(CalendarContract.Events.EVENT_TIMEZONE, master.timezone)
-            put(CalendarContract.Events.ALL_DAY, if (master.allDay) 1 else 0)
-        }
+        val values = master.timeColumns().apply { put(CalendarContract.Events.RRULE, truncated) }
         if (safeUpdate(masterUri, values, null, null) <= 0) return false
         deleteExceptionsFrom(eventId, master, instanceStartMillis)
         return true
@@ -1559,24 +1898,70 @@ class CalendarContractRepository @Inject constructor(
         largest
     }
 
-    private fun deleteReminders(eventId: Long) {
-        safeDelete(
-            CalendarContract.Reminders.CONTENT_URI,
-            "${CalendarContract.Reminders.EVENT_ID} = ?",
-            arrayOf(eventId.toString()),
-        )
+    private data class ReminderRow(val id: Long, val minutes: Int, val method: Int)
+
+    private fun readReminders(eventId: Long): List<ReminderRow> = safeQuery(
+        CalendarContract.Reminders.CONTENT_URI,
+        arrayOf(
+            CalendarContract.Reminders._ID,
+            CalendarContract.Reminders.MINUTES,
+            CalendarContract.Reminders.METHOD,
+        ),
+        "${CalendarContract.Reminders.EVENT_ID} = ?",
+        arrayOf(eventId.toString()),
+        null,
+    )?.use { c ->
+        buildList { while (c.moveToNext()) add(ReminderRow(c.getLong(0), c.getInt(1), c.getInt(2))) }
+    }.orEmpty()
+
+    /**
+     * Makes [minutes] the event's reminders, touching only what differs.
+     *
+     * A row that stays keeps its method. Clearing and rewriting the set turned every e-mail
+     * reminder of a synced event into an alert, on the server too.
+     */
+    private fun updateReminders(eventId: Long, minutes: List<Int>) {
+        val existing = readReminders(eventId)
+        existing.filter { it.minutes !in minutes }.forEach {
+            safeDelete(
+                ContentUris.withAppendedId(CalendarContract.Reminders.CONTENT_URI, it.id),
+                null,
+                null,
+            )
+        }
+        insertReminders(eventId, minutes - existing.map { it.minutes }.toSet(), like = emptyList())
     }
 
-    private fun setReminders(eventId: Long, minutesBefore: List<Int>) {
-        minutesBefore.distinct().forEach { minutes ->
-            val values = ContentValues().apply {
-                put(CalendarContract.Reminders.EVENT_ID, eventId)
-                put(CalendarContract.Reminders.MINUTES, minutes)
-                put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT)
+    /** Adds a reminder per entry of [minutes], delivered as the same one in [like] was. */
+    private fun insertReminders(eventId: Long, minutes: List<Int>, like: List<ReminderRow>) {
+        for (offset in minutes.distinct()) {
+            val methods = like.filter { it.minutes == offset }.map { it.method }.distinct()
+                .ifEmpty { listOf(CalendarContract.Reminders.METHOD_ALERT) }
+            for (method in methods) {
+                val values = ContentValues().apply {
+                    put(CalendarContract.Reminders.EVENT_ID, eventId)
+                    put(CalendarContract.Reminders.MINUTES, offset)
+                    put(CalendarContract.Reminders.METHOD, method)
+                }
+                safeInsert(CalendarContract.Reminders.CONTENT_URI, values)
             }
-            safeInsert(CalendarContract.Reminders.CONTENT_URI, values)
         }
     }
+
+    /** Writes the dates of a provider date column to [values], moved by [shift]. */
+    private fun putDates(values: ContentValues, column: String, stored: String?, shift: SeriesShift) {
+        val dates = RecurrenceRules.parseProviderDates(stored)
+        if (dates.isNotEmpty()) values.put(column, formatProviderDates(dates.mapNotNull(shift::instant)))
+    }
+
+    /**
+     * UTC date-times, for all-day series too: the provider matches either form, and one format is
+     * one less thing to get wrong.
+     */
+    private fun formatProviderDates(dates: List<Instant>): String =
+        dates.distinct().sorted().joinToString(",") {
+            it.atZone(java.time.ZoneOffset.UTC).format(EXDATE_FORMAT)
+        }
 
     private fun eventToContentValues(input: EventInput): ContentValues = ContentValues().apply {
         put(CalendarContract.Events.CALENDAR_ID, input.calendarId)
@@ -1598,11 +1983,7 @@ class CalendarContractRepository @Inject constructor(
         input.availability?.let { put(CalendarContract.Events.AVAILABILITY, it.toProviderAvailability()) }
         val exdates = input.exdates
         if (exdates != null && input.frequency != Frequency.NONE) {
-            // UTC date-times for all-day series too: the provider matches either form, and one
-            // format is one less thing to get wrong.
-            val value = exdates.distinct().sorted().joinToString(",") {
-                it.atZone(java.time.ZoneOffset.UTC).format(EXDATE_FORMAT)
-            }
+            val value = formatProviderDates(exdates)
             if (value.isEmpty()) putNull(CalendarContract.Events.EXDATE) else put(CalendarContract.Events.EXDATE, value)
         }
 

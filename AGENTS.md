@@ -327,8 +327,16 @@ The visual identity ("the Foscal voice") is derived from the design project
   to its master through the master's `_sync_id`. Local-calendar events have no
   sync adapter to assign one, so `createEvent` mints one for events on LOCAL
   calendars. Without it, inserting an exception silently wipes the rest of the
-  series. Never remove that step. CalDAV events already have sync ids (DAVx⁵
-  owns them) — do not touch those.
+  series. Never remove that step. DAVx⁵ owns the sync ids on its calendars, so do
+  not touch those. A new event there has none until its first sync, and
+  `canTakeExceptions` guards that window: the occurrence goes into `EXDATE` and an
+  edited one becomes an event of its own. A local series another app made has none
+  either and is given one.
+- **Deleting an edited occurrence means cancelling its row.** `deleteEvent` sets
+  `STATUS_CANCELED` when the row belongs to a series. Deleting the row brings the
+  original occurrence back.
+- **An event changes calendar by being copied and deleted.** Rewriting `CALENDAR_ID`
+  keeps the sync id of the old calendar on a row of the new one.
 - **All-day events are stored at UTC midnight.** Read them back in UTC
   (`Event.startLocalDate`), not the device zone, or they shift a day west of UTC.
 - **Month view swaps whole-month grids via `AnimatedContent`, not a continuous
@@ -481,24 +489,29 @@ The visual identity ("the Foscal voice") is derived from the design project
 - **A "this and following" split edits the rule, never rebuilds it.** `RecurrenceRules.truncateBefore`
   swaps COUNT/UNTIL for a new UNTIL and `rebaseFollowing` changes only COUNT; every other part
   (ordinal BYDAY, BYMONTHDAY, BYSETPOS, WKST, HOURLY) stays as written, because the old series keeps
-  its past occurrences only if its rule still generates them. The new series is created *before*
+  its past occurrences only if its rule still generates them. A split moved to another day is the
+  exception, and only for the new series: see `SeriesShift` below. The new series is created *before*
   the old one is truncated and removed again if the truncate is refused. Exceptions from the split
-  point on are deleted, and "first occurrence" is `instanceStartMillis <= DTSTART`, never an
+  point on are deleted, but removed ones go into the new series' EXDATE, and "first occurrence" is `instanceStartMillis <= DTSTART`, never an
   Instances count of zero, which an edited first occurrence also produces.
+- **A series moves as a whole or not at all.** `updateEventSeries` takes the edited *occurrence*, not
+  the new master, and `SeriesShift` works out the rest: DTSTART, the days the rule names, UNTIL,
+  EXDATE, RDATE and the `ORIGINAL_INSTANCE_TIME` of every exception. Writing the occurrence's start
+  to the master cut off everything before it, and moving DTSTART alone left `BYDAY=MO` on a series
+  that starts on a Tuesday. A rule with no equivalent on another day (`BYMONTHDAY=1,15`) refuses the
+  move. `SeriesEditTest` checks all of this against the real provider.
 - **The provider rebuilds Instances only when an update carries DTSTART, and judges recurrence from
   the update alone.** Writing just a new RRULE updates `lastDate` but leaves every old occurrence
   expanded; writing DTSTART without the RRULE re-expands a series as a single event. Any write that
   changes a series' shape sends DTSTART, RRULE, DURATION, EVENT_TIMEZONE and ALL_DAY together, as
   `truncateSeries` does.
 - **A recurrence exception starts life with the master's reminders.** The provider seeds the new
-  exception row by copying the master's children, so `updateEventInstance` must clear reminders on
-  the new id before writing the editor's set — otherwise editing one occurrence leaves it holding
-  both copies and the alarm fires twice.
-- **Reminders are all-or-nothing.** The provider has no partial-update path for
-  `Reminders`, so `updateEvent` deletes every row for the event and reinserts from
-  `EventInput.reminderMinutes`. That list must therefore always be the *complete* set —
-  any caller that passes a single value (or `minOrNull()`) silently destroys the other
-  alarms, including ones DAVx⁵ synced down. The editor renders a chip per preset plus one
+  exception row by copying the master's children, so `updateEventInstance` must go through
+  `updateReminders`, which counts those rows. Inserting on top of them fires the alarm twice.
+- **Reminders are all-or-nothing.** `EventInput.reminderMinutes` is always the *complete* set: a row
+  whose offset is not in it is deleted, so a caller that passes a single value (or `minOrNull()`)
+  silently destroys the other alarms, including ones DAVx⁵ synced down. A row that stays is left
+  alone, because rewriting it turned every e-mail reminder into an alert on the server too. The editor renders a chip per preset plus one
   per already-present value so nothing it can't display gets dropped on save.
 - **`EventInput.attendees` is nullable and null means "leave them alone".** Guests are
   all-or-nothing exactly like reminders — the provider has no partial update for `Attendees`, so
@@ -530,8 +543,7 @@ The visual identity ("the Foscal voice") is derived from the design project
   so a drag used to strip it. Read it with `getEventColor` — never pass `Event.color`, which is the
   resolved `DISPLAY_COLOR` and already falls back to the calendar's. Scope is the other half: a
   drop on an occurrence is offered the same three choices as an edit or a delete, and "all events"
-  shifts the *master's* DTSTART by the delta rather than setting it to the dropped time, which for
-  any occurrence past the first would jump the series forward by however many repeats have run.
+  goes through `updateEventSeries`.
 - **The grid holds a move preview past the drop.** The write goes to the provider and returns
   through a flow; releasing the preview when the finger lifts put the block back at its old time
   for those frames, so a successful move read as a jump backwards and then forwards. `EventDrag`
