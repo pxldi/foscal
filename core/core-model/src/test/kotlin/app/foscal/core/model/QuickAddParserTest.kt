@@ -26,7 +26,7 @@ class QuickAddParserTest {
     @Test
     fun `blank input falls back to untitled`() {
         val r = QuickAddParser.parse("   ", today)
-        assertEquals("(Untitled)", r.title)
+        assertEquals("", r.title)
     }
 
     @Test

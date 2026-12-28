@@ -623,7 +623,7 @@ object Ics {
                 }
             }
             val event = IcsEvent(
-                title = title?.takeIf { it.isNotBlank() } ?: "(No title)",
+                title = title.orEmpty(),
                 start = startInstant,
                 end = if (endInstant.isBefore(startInstant)) startInstant else endInstant,
                 allDay = allDay,

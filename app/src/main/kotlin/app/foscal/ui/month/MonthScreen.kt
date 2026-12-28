@@ -52,11 +52,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -73,6 +75,7 @@ import app.foscal.core.ui.theme.onTodayDiscColor
 import app.foscal.core.ui.theme.todayDiscColor
 import app.foscal.ui.common.NoCalendarsShown
 import app.foscal.ui.common.pageOnSwipe
+import app.foscal.ui.util.displayTitle
 import app.foscal.ui.util.Dates
 import app.foscal.ui.util.LocalUse24HourClock
 import app.foscal.ui.util.currentLocale
@@ -404,6 +407,7 @@ private fun DayPreviewPanel(
                         modifier = Modifier.padding(top = 16.dp),
                     )
                 } else {
+                    val timeWidth = previewTimeWidth(events)
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -417,6 +421,7 @@ private fun DayPreviewPanel(
                         ) { event ->
                             MonthPreviewEventRow(
                                 event = event,
+                                timeWidth = timeWidth,
                                 onClick = { onEventClick(event.id, event.start.toEpochMilli()) },
                             )
                         }
@@ -427,8 +432,26 @@ private fun DayPreviewPanel(
     }
 }
 
+/** The widest time label of [events], so the titles line up and no label is cut off. */
 @Composable
-private fun MonthPreviewEventRow(event: Event, onClick: () -> Unit) {
+private fun previewTimeWidth(events: List<Event>): Dp {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+    val is24Hour = LocalUse24HourClock.current
+    val locale = currentLocale()
+    val allDay = stringResource(R.string.view_all_day)
+    val density = LocalDensity.current
+    return remember(events, measurer, style, is24Hour, locale, allDay, density) {
+        val widest = events
+            .map { previewTimeLabel(it, is24Hour, locale, allDay) }
+            .distinct()
+            .maxOfOrNull { measurer.measure(it, style, maxLines = 1).size.width } ?: 0
+        with(density) { widest.toDp() }
+    }
+}
+
+@Composable
+private fun MonthPreviewEventRow(event: Event, timeWidth: Dp, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -455,10 +478,11 @@ private fun MonthPreviewEventRow(event: Event, onClick: () -> Unit) {
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
-            modifier = Modifier.size(width = 62.dp, height = 22.dp),
+            softWrap = false,
+            modifier = Modifier.width(timeWidth),
         )
         Text(
-            text = event.title,
+            text = event.displayTitle(),
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,

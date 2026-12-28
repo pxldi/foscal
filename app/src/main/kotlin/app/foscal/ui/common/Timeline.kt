@@ -71,6 +71,7 @@ import app.foscal.core.model.Event
 import app.foscal.core.ui.theme.LocalIsDarkTheme
 import app.foscal.core.ui.theme.Motion
 import app.foscal.ui.eventColors
+import app.foscal.ui.util.displayTitle
 import app.foscal.ui.util.LocalEventTextScale
 import app.foscal.ui.util.LocalUse24HourClock
 import app.foscal.ui.util.LocalWrapEventTitles
@@ -82,6 +83,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -233,8 +235,8 @@ fun TimelineLayout(
     }
     val nowColor = MaterialTheme.colorScheme.error
     val todayTint = MaterialTheme.colorScheme.primary.copy(alpha = 0.05f)
-    val allDayEvents = days.flatMap { day -> day.events.filter { it.allDay } }
-    val timedDays = days.map { day -> day.copy(events = day.events.filter { !it.allDay }) }
+    val allDayEvents = days.flatMap { day -> day.events.filter { it.inHeader } }
+    val timedDays = days.map { day -> day.copy(events = day.events.filter { !it.inHeader }) }
     // Only worth tinting a whole column when several are shown side by side (week view); in day
     // view the single column fills the screen so a tint just muddies the background.
     val highlightTodayColumn = days.size > 1
@@ -408,10 +410,8 @@ fun TimelineLayout(
                                                     selection = null
                                                     if (finalSelection != null) {
                                                         val range = finalSelection.span(newEventMinutes)
-                                                        val start = finalSelection.date.atStartOfDay(zone)
-                                                            .plusMinutes(range.first.toLong())
-                                                        val end = finalSelection.date.atStartOfDay(zone)
-                                                            .plusMinutes(range.second.toLong())
+                                                        val start = finalSelection.date.atMinute(range.first, zone)
+                                                        val end = finalSelection.date.atMinute(range.second, zone)
                                                         onTimeRangeSelected(
                                                             start.toInstant().toEpochMilli(),
                                                             end.toInstant().toEpochMilli(),
@@ -477,7 +477,7 @@ fun TimelineLayout(
                                 }
                             }
                             val positioned = remember(day.events, hourHeight, zone) {
-                                layoutTimed(day.events, hourHeight, zone)
+                                layoutTimed(day.events, day.date, hourHeight, zone)
                             }
                             positioned.forEach { pe ->
                                 // Fractions of the day column, not a column index: a nested
@@ -604,10 +604,8 @@ fun TimelineLayout(
                                                 .padding(horizontal = 3.dp),
                                             onClick = {
                                                 placement = null
-                                                val start = spot.date.atStartOfDay(zone)
-                                                    .plusMinutes(range.first.toLong())
-                                                val end = spot.date.atStartOfDay(zone)
-                                                    .plusMinutes(range.second.toLong())
+                                                val start = spot.date.atMinute(range.first, zone)
+                                                val end = spot.date.atMinute(range.second, zone)
                                                 onTimeRangeSelected?.invoke(
                                                     start.toInstant().toEpochMilli(),
                                                     end.toInstant().toEpochMilli(),
@@ -872,7 +870,7 @@ internal fun computeAllDaySpans(days: List<TimelineDay>): List<AllDaySpan> {
     val last = HashMap<Pair<Long, Long>, Int>()
     val event = HashMap<Pair<Long, Long>, Event>()
     days.forEachIndexed { idx, day ->
-        day.events.filter { it.allDay }.forEach { e ->
+        day.events.filter { it.inHeader }.forEach { e ->
             val key = e.id to e.start.toEpochMilli()
             first.putIfAbsent(key, idx)
             last[key] = idx
@@ -911,7 +909,7 @@ private fun AllDayBar(event: Event, modifier: Modifier, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            event.title,
+            event.displayTitle(),
             style = MaterialTheme.typography.labelSmall,
             fontSize = MaterialTheme.typography.labelSmall.fontSize
                 .scaledBy(LocalEventTextScale.current),
@@ -977,7 +975,7 @@ private fun EventBlock(
     val dayFmt = rememberSkeletonFormatter("EEEEMMMMd")
     val description = stringResource(
         R.string.timeline_event_description,
-        event.title,
+        event.displayTitle(),
         start.format(dayFmt),
         start.format(timeFmt),
         end.format(timeFmt),
@@ -1099,7 +1097,7 @@ private fun EventBlock(
             // below them.
             Box(textPadding, contentAlignment = Alignment.CenterStart) {
                 Text(
-                    event.title,
+                    event.displayTitle(),
                     fontWeight = FontWeight.Medium,
                     color = textColor,
                     fontSize = 10.sp.scaledBy(textScale),
@@ -1117,7 +1115,7 @@ private fun EventBlock(
             // taking the room the title wanted.
             Column(textPadding) {
                 Text(
-                    event.title,
+                    event.displayTitle(),
                     fontWeight = FontWeight.SemiBold,
                     color = textColor,
                     fontSize = titleScale,
@@ -1178,19 +1176,41 @@ private const val NestIndent = 0.12f
  */
 private val NestTitleClearance = 14.dp
 
+/**
+ * Whether the event is drawn as a bar above the grid. One that lasts a day or more would fill whole
+ * columns and leave everything else on those days nested inside it.
+ */
+internal val Event.inHeader: Boolean
+    get() = allDay || durationMillis >= 86_400_000L
+
+/**
+ * The wall-clock time [minute] minutes down the grid. Counting real minutes from midnight is an
+ * hour off for the rest of a day on which the clocks change.
+ */
+internal fun LocalDate.atMinute(minute: Int, zone: ZoneId): ZonedDateTime =
+    atStartOfDay().plusMinutes(minute.toLong()).atZone(zone)
+
+/** The part of an event that falls on one day. */
+private class DayPart(val event: Event, val start: Instant, val end: Instant)
+
 internal fun layoutTimed(
     events: List<Event>,
+    date: LocalDate,
     hourHeight: Dp,
     zone: ZoneId,
 ): List<PositionedEvent> {
     if (events.isEmpty()) return emptyList()
     // Longest first among events that start together, so a container is always seen before the
     // things inside it and the containment stack below never has to look backwards.
-    val sorted = events.sortedWith(compareBy<Event> { it.start }.thenByDescending { it.end })
+    val dayStart = date.atStartOfDay(zone).toInstant()
+    val dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant()
+    val sorted = events
+        .map { DayPart(it, maxOf(it.start, dayStart), minOf(it.end, dayEnd)) }
+        .sortedWith(compareBy<DayPart> { it.start }.thenByDescending { it.end })
     val minLeadMillis = (NestTitleClearance / hourHeight * 3_600_000f).toLong()
     val children = nestingOf(sorted, minLeadMillis)
     val out = mutableListOf<PositionedEvent>()
-    place(children[sorted.size], sorted, children, 0f, 1f, 0, hourHeight, zone, out)
+    place(children[sorted.size], sorted, children, 0f, 1f, 0, hourHeight, zone, dayEnd, out)
     // Painter's order: a nested block has to be drawn after the block it sits inside.
     return out.sortedBy { it.depth }
 }
@@ -1201,7 +1221,7 @@ internal fun layoutTimed(
  * Works as a stack because [sorted] is in start order: once the innermost open container no longer
  * encloses the event we are placing, nothing deeper can either.
  */
-private fun nestingOf(sorted: List<Event>, minLeadMillis: Long): List<MutableList<Int>> {
+private fun nestingOf(sorted: List<DayPart>, minLeadMillis: Long): List<MutableList<Int>> {
     val children = List(sorted.size + 1) { mutableListOf<Int>() }
     val open = ArrayDeque<Int>()
     for (i in sorted.indices) {
@@ -1222,7 +1242,7 @@ private fun nestingOf(sorted: List<Event>, minLeadMillis: Long): List<MutableLis
  * that starts with its container, or so soon after that it would be drawn over the container's
  * title.
  */
-private fun encloses(outer: Event, inner: Event, minLeadMillis: Long): Boolean =
+private fun encloses(outer: DayPart, inner: DayPart, minLeadMillis: Long): Boolean =
     outer.end >= inner.end &&
         inner.start.toEpochMilli() - outer.start.toEpochMilli() >= maxOf(minLeadMillis, 1L)
 
@@ -1236,13 +1256,14 @@ private fun encloses(outer: Event, inner: Event, minLeadMillis: Long): Boolean =
 @Suppress("LongParameterList")
 private fun place(
     group: List<Int>,
-    sorted: List<Event>,
+    sorted: List<DayPart>,
     children: List<List<Int>>,
     left: Float,
     right: Float,
     depth: Int,
     hourHeight: Dp,
     zone: ZoneId,
+    dayEnd: Instant,
     out: MutableList<PositionedEvent>,
 ) {
     if (group.isEmpty()) return
@@ -1304,7 +1325,8 @@ private fun place(
             .coerceIn(0f, 24f)
         // Keep a minimum visible slice, but never let the lower bound exceed 24h — an event
         // starting after 23:45 would otherwise make coerceIn's range empty and crash.
-        val endFrac = (endZ.hour + endZ.minute / 60f + endZ.second / 3600f)
+        val endHour = if (e.end >= dayEnd) 24f else endZ.hour + endZ.minute / 60f + endZ.second / 3600f
+        val endFrac = endHour
             .coerceIn((startFrac + 0.25f).coerceAtMost(24f), 24f)
         // Enough for one line of small text and no more. It used to be 32dp, which is over half an
         // hour of grid: a quarter-hour event was inflated to twice its length and drawn straight
@@ -1314,7 +1336,7 @@ private fun place(
         val visible = nextTop[i]?.let { (it - top).coerceAtLeast(0.dp) } ?: height
         out.add(
             PositionedEvent(
-                event = e,
+                event = e.event,
                 leftFraction = blockLeft,
                 widthFraction = blockRight - blockLeft,
                 depth = depth,
@@ -1332,6 +1354,7 @@ private fun place(
             depth = depth + 1,
             hourHeight = hourHeight,
             zone = zone,
+            dayEnd = dayEnd,
             out = out,
         )
     }

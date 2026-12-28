@@ -67,7 +67,7 @@ object QuickAddParser {
 
         // A span of whole days with no time is an all-day event, as in any calendar's own editor.
         if (dateMatch?.endDate != null && timeMatch == null) allDay = true
-        val title = text.replace(Regex("\\s+"), " ").trim().ifBlank { "(Untitled)" }
+        val title = text.replace(Regex("\\s+"), " ").trim()
         return QuickAddResult(
             title = title,
             date = dateMatch?.date,

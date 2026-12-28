@@ -3,6 +3,7 @@ package app.foscal.ui.quickadd
 import app.foscal.R
 import app.foscal.core.data.FakeCalendarRepository
 import app.foscal.core.data.FakePreferences
+import app.foscal.core.model.QuickAddResult
 import app.foscal.testCalendar
 import app.foscal.ui.feedback.UserMessages
 import app.foscal.ui.util.uiText
@@ -138,5 +139,31 @@ class QuickAddViewModelTest {
         assertEquals(LocalDate.of(2030, 10, 19), event.start.atZone(ZoneOffset.UTC).toLocalDate())
         // Exclusive: midnight after the 23rd.
         assertEquals(LocalDate.of(2030, 10, 24), event.end.atZone(ZoneOffset.UTC).toLocalDate())
+    }
+
+    @Test
+    fun `the default calendar and length apply`() = runTest(dispatcher) {
+        val repo = FakeCalendarRepository(calendars = listOf(testCalendar(id = 1), testCalendar(id = 2)))
+        val prefs = FakePreferences()
+        prefs.setDefaultCalendarId(2)
+        prefs.setDefaultEventMinutes(30)
+        val vm = QuickAddViewModel(repo, prefs, UserMessages())
+        advanceUntilIdle()
+
+        vm.updateQuery("Dentist tomorrow 3pm")
+        vm.save(use24Hour = true, locale = Locale.ENGLISH)
+        advanceUntilIdle()
+
+        val event = repo.created.single()
+        assertEquals(2L, event.calendarId)
+        assertEquals(30 * 60L, event.end.epochSecond - event.start.epochSecond)
+    }
+
+    @Test
+    fun `a phrase without a time typed before midnight starts the next day`() {
+        val late = LocalDate.of(2026, 10, 2).atTime(23, 15)
+        val noTime = QuickAddResult(title = "Call", date = null, time = null, allDay = false)
+        assertEquals(LocalDate.of(2026, 10, 3).atStartOfDay(), noTime.startsAt(late))
+        assertEquals(LocalDate.of(2026, 10, 2), noTime.copy(allDay = true).startsAt(late).toLocalDate())
     }
 }
