@@ -3,7 +3,6 @@ package app.foscal.widget
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import app.foscal.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,9 +20,6 @@ class WidgetRefresher @Inject constructor(@param:ApplicationContext private val 
 
         val agenda = manager.getAppWidgetIds(ComponentName(context, AgendaWidgetProvider::class.java))
         if (agenda.isNotEmpty()) {
-            // The list is served by a RemoteViewsFactory, which only re-reads the calendar when it
-            // is told the data changed; redrawing the widget alone would leave the old rows.
-            manager.notifyAppWidgetViewDataChanged(agenda, R.id.widget_event_list)
             AgendaWidgetProvider.triggerUpdate(context, agenda)
         }
     }

@@ -378,7 +378,11 @@ class CalendarsViewModel @Inject constructor(
     }
 
     fun setUse24HourClock(use24Hour: Boolean) {
-        viewModelScope.launch { prefs.setUse24HourClock(use24Hour) }
+        viewModelScope.launch {
+            prefs.setUse24HourClock(use24Hour)
+            // Redraws the widget, which shows times too.
+            syncScheduler.syncNow()
+        }
     }
 
     fun setOsmMapsEnabled(enabled: Boolean) {
