@@ -47,7 +47,9 @@ android {
     signingConfigs {
         create("release") {
             if (releaseStoreFile != null) {
-                storeFile = file(releaseStoreFile)
+                storeFile = file(releaseStoreFile).also {
+                    require(it.exists()) { "Release keystore not found: $it" }
+                }
                 storePassword = cfg("FOSCAL_STORE_PASSWORD", "storePassword")
                 keyAlias = cfg("FOSCAL_KEY_ALIAS", "keyAlias")
                 keyPassword = cfg("FOSCAL_KEY_PASSWORD", "keyPassword")
@@ -66,12 +68,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            val releaseSigning = signingConfigs.getByName("release")
-            signingConfig = if (releaseSigning.storeFile?.exists() == true) {
-                releaseSigning
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            // The debug key is for trying a release build without the keystore. release.yml checks
+            // the certificate before it publishes.
+            signingConfig = signingConfigs.getByName(if (releaseStoreFile != null) "release" else "debug")
         }
     }
 
