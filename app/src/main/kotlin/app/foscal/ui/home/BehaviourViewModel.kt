@@ -25,16 +25,19 @@ data class BehaviourState(
     val monthMinimumMinutes: Int = 0,
     /** Null means new events land on the first visible calendar. */
     val defaultCalendarId: Long? = null,
+    /** False until the stored settings have been read. The values above are defaults until then. */
+    val loaded: Boolean = false,
 ) {
     /**
-     * The view to actually open on.
+     * The view to actually open on, or null while the settings are still being read. Answering with
+     * the default that early opened Month on every start and then stored it as the last used view.
      *
      * Falls through pinned view, then last used, then Month. Names that no longer match a view —
      * from an older install, or a view we renamed — fall through the same way rather than failing,
      * so the worst outcome of a stale preference is landing on the default screen.
      */
-    val resolvedStartView: CalendarView
-        get() = named(startView) ?: named(lastUsedView) ?: CalendarView.Month
+    val resolvedStartView: CalendarView?
+        get() = if (loaded) named(startView) ?: named(lastUsedView) ?: CalendarView.Month else null
 
     private fun named(name: String): CalendarView? =
         CalendarView.entries.firstOrNull { it.name == name }
@@ -68,6 +71,7 @@ class BehaviourViewModel @Inject constructor(
             showWeekNumbers = weekNumbers,
             dayTapAction = tap,
             monthMinimumMinutes = monthMinimum,
+            loaded = true,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BehaviourState())
 
