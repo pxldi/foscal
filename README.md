@@ -30,7 +30,8 @@ not on the Play Store or F-Droid.
 ## Features
 
 **Views**
-- Month, week, three days, day and agenda, plus a home screen widget
+- Month, week, three days, day and agenda
+- Two home screen widgets: your next events, and a month with event titles
 - Drag on the day and week grid to create an event or move one
 - Search by title, location and notes
 

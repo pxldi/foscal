@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- One event line in a day of the month widget. The provider sets the text and the colours. -->
+    <style name="WidgetMonthEvent">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">14sp</item>
+        <item name="android:layout_marginStart">1dp</item>
+        <item name="android:layout_marginEnd">1dp</item>
+        <item name="android:layout_marginTop">1dp</item>
+        <item name="android:background">@drawable/widget_color_mark</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:paddingStart">2dp</item>
+        <item name="android:paddingEnd">1dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">none</item>
+        <item name="android:textSize">10sp</item>
+    </style>
+
+    <!-- The widget picker's sample month. -->
+    <style name="WidgetMonthPreviewCell">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="WidgetMonthPreviewDay">
+        <item name="android:layout_width">20sp</item>
+        <item name="android:layout_height">20sp</item>
+        <item name="android:layout_gravity">center_horizontal</item>
+        <item name="android:gravity">center</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">@color/widget_title</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+    <style name="WidgetMonthPreviewWeekday">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/widget_subtitle</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+</resources>

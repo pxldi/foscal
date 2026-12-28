@@ -42,6 +42,18 @@ data class MonthUiState(
     val loaded: Boolean = false,
 )
 
+/** What the month grid shows on each day, leaving out timed events under [minimumMinutes]. */
+internal fun monthEventsByDay(
+    events: List<Event>,
+    minimumMinutes: Int,
+    zone: ZoneId,
+): Map<LocalDate, List<Event>> = events
+    // All-day events are never dropped: being all day is exactly what makes them worth a
+    // month cell, and they have no length to compare in the first place.
+    .filter { it.allDay || minimumMinutes <= 0 || it.durationMillis >= minimumMinutes * 60_000L }
+    .flatMap { e -> e.spannedDays(zone).map { d -> d to e } }
+    .groupBy({ it.first }, { it.second })
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class MonthViewModel @Inject constructor(
@@ -84,12 +96,7 @@ class MonthViewModel @Inject constructor(
      * incoming grids rebuilding in the middle of the slide.
      */
     private val eventsByDay = combine(events, prefs.monthMinimumMinutes) { evts, minimum ->
-        evts
-            // All-day events are never dropped: being all day is exactly what makes them worth a
-            // month cell, and they have no length to compare in the first place.
-            .filter { it.allDay || minimum <= 0 || it.durationMillis >= minimum * 60_000L }
-            .flatMap { e -> e.spannedDays(zone).map { d -> d to e } }
-            .groupBy({ it.first }, { it.second })
+        monthEventsByDay(evts, minimum, zone)
     }.flowOn(background)
 
     private val gridPrefs = combine(

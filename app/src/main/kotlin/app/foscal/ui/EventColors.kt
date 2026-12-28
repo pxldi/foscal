@@ -41,15 +41,20 @@ fun eventColors(eventColorArgb: Int): EventColors {
     val surface = MaterialTheme.colorScheme.surface
     val strength = LocalEventColorStrength.current
     return remember(eventColorArgb, dark, surface, strength) {
-        val accent = Color(eventColorArgb)
         // Dark theme's own 30% is the floor, and the user's wash is spent on what is left of the
         // way to the surface — otherwise "Very soft" in dark mode lands past the background and
         // the block stops being an object on the grid.
         val wash = if (dark) 0.30f + strength.wash * 0.70f else strength.wash
-        val base = if (wash > 0f) lerp(accent, surface, wash) else accent
-        val ink = readableOn(base)
-        EventColors(container = legible(base, ink), content = ink, accent = accent)
+        eventColors(eventColorArgb, surface, wash)
     }
+}
+
+/** The same outside a composition, for the widget. [wash] is how far the fill goes to [surface]. */
+internal fun eventColors(eventColorArgb: Int, surface: Color, wash: Float): EventColors {
+    val accent = Color(eventColorArgb)
+    val base = if (wash > 0f) lerp(accent, surface, wash) else accent
+    val ink = readableOn(base)
+    return EventColors(container = legible(base, ink), content = ink, accent = accent)
 }
 
 /**

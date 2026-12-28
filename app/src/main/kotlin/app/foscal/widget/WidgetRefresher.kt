@@ -8,7 +8,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Tells the home screen to redraw Foscal's agenda widget. Called whenever the calendar provider
+ * Tells the home screen to redraw Foscal's widgets. Called whenever the calendar provider
  * changes (so newly created/edited events show up promptly instead of waiting for the next
  * [android.appwidget.AppWidgetProvider] update period).
  */
@@ -21,6 +21,11 @@ class WidgetRefresher @Inject constructor(@param:ApplicationContext private val 
         val agenda = manager.getAppWidgetIds(ComponentName(context, AgendaWidgetProvider::class.java))
         if (agenda.isNotEmpty()) {
             AgendaWidgetProvider.triggerUpdate(context, agenda)
+        }
+
+        val month = manager.getAppWidgetIds(ComponentName(context, MonthWidgetProvider::class.java))
+        if (month.isNotEmpty()) {
+            MonthWidgetProvider.triggerUpdate(context, month)
         }
     }
 }

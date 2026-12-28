@@ -1,0 +1,444 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sample content for the widget picker, which cannot run the provider. Never on a placed widget. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_background"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp"
+    tools:ignore="HardcodedText">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:paddingStart="6dp"
+            android:paddingEnd="4dp"
+            android:text="@string/widget_month_preview_title"
+            android:textColor="@color/widget_title"
+            android:textStyle="bold"
+            android:textSize="18sp"
+            android:singleLine="true"
+            android:ellipsize="end" />
+
+        <ImageView
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:padding="6dp"
+            android:src="@drawable/ic_widget_previous"
+            android:contentDescription="@null" />
+
+        <ImageView
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:padding="6dp"
+            android:src="@drawable/ic_widget_next"
+            android:contentDescription="@null" />
+
+        <ImageView
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:padding="6dp"
+            android:src="@drawable/ic_widget_add"
+            android:contentDescription="@null" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/WidgetMonthPreviewWeekday"
+            android:text="M" />
+
+        <TextView
+            style="@style/WidgetMonthPreviewWeekday"
+            android:text="T" />
+
+        <TextView
+            style="@style/WidgetMonthPreviewWeekday"
+            android:text="W" />
+
+        <TextView
+            style="@style/WidgetMonthPreviewWeekday"
+            android:text="T" />
+
+        <TextView
+            style="@style/WidgetMonthPreviewWeekday"
+            android:text="F" />
+
+        <TextView
+            style="@style/WidgetMonthPreviewWeekday"
+            android:text="S"
+            android:textColor="@color/widget_weekend" />
+
+        <TextView
+            style="@style/WidgetMonthPreviewWeekday"
+            android:text="S"
+            android:textColor="@color/widget_weekend" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="1" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="2" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="3" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="4" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="5" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="6" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="7" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="8" />
+
+                <TextView
+                    style="@style/WidgetMonthEvent"
+                    android:backgroundTint="#4355F4"
+                    android:text="Standup"
+                    android:textColor="#FFFFFF" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="9" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="10" />
+
+                <TextView
+                    style="@style/WidgetMonthEvent"
+                    android:backgroundTint="#3DA98F"
+                    android:text="Dentist"
+                    android:textColor="#16181B" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="11" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="12" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="13" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="14" />
+
+                <TextView
+                    style="@style/WidgetMonthEvent"
+                    android:backgroundTint="#E08A4B"
+                    android:text="Run"
+                    android:textColor="#16181B" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="15" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="16" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="17"
+                    android:background="@drawable/widget_today_disc"
+                    android:textColor="@color/widget_on_today"
+                    android:textStyle="bold" />
+
+                <TextView
+                    style="@style/WidgetMonthEvent"
+                    android:backgroundTint="#4355F4"
+                    android:text="Studio"
+                    android:textColor="#FFFFFF" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="18" />
+
+                <TextView
+                    style="@style/WidgetMonthEvent"
+                    android:backgroundTint="#E08A4B"
+                    android:text="Dinner"
+                    android:textColor="#16181B" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="19" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="20" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="21" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="22" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="23" />
+
+                <TextView
+                    style="@style/WidgetMonthEvent"
+                    android:backgroundTint="#3DA98F"
+                    android:text="Trip"
+                    android:textColor="#16181B" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="24" />
+
+                <TextView
+                    style="@style/WidgetMonthEvent"
+                    android:backgroundTint="#3DA98F"
+                    android:text="Trip"
+                    android:textColor="#16181B" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="25" />
+
+                <TextView
+                    style="@style/WidgetMonthEvent"
+                    android:backgroundTint="#3DA98F"
+                    android:text="Trip"
+                    android:textColor="#16181B" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="26" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="27" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="28" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="29" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="30" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="31" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="1"
+                    android:textColor="@color/widget_subtitle"
+                    android:alpha="0.6" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="2"
+                    android:textColor="@color/widget_subtitle"
+                    android:alpha="0.6" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="3"
+                    android:textColor="@color/widget_subtitle"
+                    android:alpha="0.6" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/WidgetMonthPreviewCell">
+
+                <TextView
+                    style="@style/WidgetMonthPreviewDay"
+                    android:text="4"
+                    android:textColor="@color/widget_subtitle"
+                    android:alpha="0.6" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>
