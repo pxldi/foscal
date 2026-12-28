@@ -47,17 +47,16 @@ data class EventInput(
      */
     val rrule: String? = null,
     /**
-     * Every reminder on the event, in minutes before its start. Written verbatim, so an event that
-     * arrived from CalDAV with several alarms keeps all of them across an unrelated edit — the
-     * provider has no partial-update path for reminders, so a caller that supplies only one would
-     * silently drop the rest. Empty means no reminders.
+     * Every reminder on the event, in minutes before its start. An offset the event has and this
+     * list does not is deleted, so a caller that supplies only one of several drops the rest. Empty
+     * means no reminders.
      */
     val reminderMinutes: List<Int> = listOf(15),
     /**
      * The complete guest list to write, or null to leave whatever the event already has alone.
      *
-     * Attendees are all-or-nothing for the same reason reminders are — the provider has no partial
-     * update for the `Attendees` table, so writing means clearing and reinserting. Unlike
+     * Attendees are all-or-nothing: the provider has no partial update for the `Attendees` table,
+     * so writing means clearing and reinserting. Unlike
      * reminders, though, most callers have no guest list at all (quick add, a drag-to-move on the
      * week grid, an `.ics` file with no ATTENDEE lines), and passing an empty list from those would
      * silently drop every guest DAVx⁵ synced down. Null is that "don't touch" case; only a caller

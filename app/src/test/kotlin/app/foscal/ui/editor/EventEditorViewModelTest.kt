@@ -298,7 +298,29 @@ class EventEditorViewModelTest {
     }
 
     @Test
-    fun `resolveScope ALL_EVENTS routes to updateEvent`() = runTest(dispatcher) {
+    fun `an event that is gone closes the editor instead of opening a blank one`() = runTest(dispatcher) {
+        val handle = SavedStateHandle(mapOf("eventId" to "404", "start" to "1"))
+        val vm = EventEditorViewModel(handle, repo, FakePreferences(), messages, pendingDeletes)
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.finished)
+        assertEquals(uiText(R.string.detail_not_found), messages.messages.first())
+    }
+
+    @Test
+    fun `a changed repeat replaces the rule of the whole series`() = runTest(dispatcher) {
+        val vm = recurringEditVm()
+        advanceUntilIdle()
+        vm.updateInterval(3)
+        vm.save()
+        vm.resolveScope(RecurrenceScope.ALL_EVENTS)
+        advanceUntilIdle()
+
+        assertEquals(false, repo.lastKeepRule)
+    }
+
+    @Test
+    fun `resolveScope ALL_EVENTS edits the series from the opened occurrence`() = runTest(dispatcher) {
         val vm = recurringEditVm()
         advanceUntilIdle()
         vm.save()
@@ -307,7 +329,9 @@ class EventEditorViewModelTest {
         vm.resolveScope(RecurrenceScope.ALL_EVENTS)
         advanceUntilIdle()
 
-        assertEquals(FakeCalendarRepository.Op.UPDATE, repo.lastOp)
+        assertEquals(FakeCalendarRepository.Op.UPDATE_SERIES, repo.lastOp)
+        assertEquals(start.toEpochMilli(), repo.seriesUpdates.single().second)
+        assertEquals(true, repo.lastKeepRule)
     }
 
     @Test

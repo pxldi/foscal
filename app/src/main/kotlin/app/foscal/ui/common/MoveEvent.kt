@@ -79,18 +79,13 @@ suspend fun CalendarRepository.moveEvent(
                 rebaseCount = true,
             )
 
-        else -> {
-            // The whole series shifts by however far this occurrence moved. Setting the master's
-            // DTSTART to the dropped time instead would move the series to *this* occurrence's date,
-            // which for anything past the first is a jump of however many repeats have already
-            // happened.
-            val master = getEventOccurrence(event.id, 0L)
-            val delta = newStartMillis - event.start.toEpochMilli()
-            master != null && updateEvent(
+        else ->
+            updateEventSeries(
                 event.id,
-                input(master.start.plusMillis(delta), master.end.plusMillis(delta), keepRule = true),
+                event.start.toEpochMilli(),
+                input(start, end, keepRule = true),
+                keepRule = true,
             )
-        }
     }
 }
 

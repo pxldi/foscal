@@ -265,6 +265,11 @@ class EventEditorViewModel @Inject constructor(
                     ))
                     return@launch
                 }
+                // Deleted in the meantime, by a sync or another app. Falling through opened a blank
+                // new event, dated by whatever the link carried.
+                _state.update { it.copy(loading = false, finished = true) }
+                messages.post(uiText(R.string.detail_not_found))
+                return@launch
             }
             // Duplicating. Everything the user can see comes across, the recurrence rule verbatim
             // included, so a copy is actually a copy — except the guest list, which is deliberately
@@ -582,6 +587,12 @@ class EventEditorViewModel @Inject constructor(
                         input,
                         rebaseCount = !current.recurrenceDirty,
                     )
+                current.isRecurring -> repository.updateEventSeries(
+                    current.eventId,
+                    current.originalInstanceTime,
+                    input,
+                    keepRule = !current.recurrenceDirty,
+                )
                 else -> repository.updateEvent(current.eventId, input)
             }
             // A refused write keeps the editor open with everything the user typed. Closing it

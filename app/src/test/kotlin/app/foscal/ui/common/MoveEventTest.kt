@@ -74,8 +74,7 @@ class MoveEventTest {
     }
 
     @Test
-    fun `moving the whole series shifts the master by the occurrence's delta`() = runTest {
-        // The fake returns this row for any lookup of id 1, so it stands in for the master too.
+    fun `moving the whole series names the occurrence that moved and keeps the rule`() = runTest {
         val event = timedEvent(1, at(day, 9, zone = zone), at(day, 10, zone = zone))
             .copy(rrule = "FREQ=DAILY")
         val repo = FakeCalendarRepository(calendars = listOf(testCalendar()), events = listOf(event))
@@ -89,7 +88,9 @@ class MoveEventTest {
             zone,
         )
 
-        assertEquals(FakeCalendarRepository.Op.UPDATE, repo.lastOp)
+        assertEquals(FakeCalendarRepository.Op.UPDATE_SERIES, repo.lastOp)
+        assertEquals(event.start.toEpochMilli(), repo.seriesUpdates.single().second)
+        assertEquals(true, repo.lastKeepRule)
         assertEquals(newStart, repo.lastWritten?.start)
         assertEquals("FREQ=DAILY", repo.lastWritten?.rrule)
     }
