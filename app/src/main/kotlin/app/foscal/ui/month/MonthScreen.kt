@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,6 +35,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -155,9 +158,22 @@ fun MonthRoute(
                     modifier = modifier,
                 )
             }
-            grid(Modifier.weight(1f))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            preview(Modifier.weight(1f))
+            BoxWithConstraints(Modifier.weight(1f)) {
+                // Half of a landscape phone's height is less than the week rows need.
+                if (maxWidth > maxHeight) {
+                    Row {
+                        grid(Modifier.weight(1f))
+                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        preview(Modifier.weight(1f))
+                    }
+                } else {
+                    Column {
+                        grid(Modifier.weight(1f))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        preview(Modifier.weight(1f))
+                    }
+                }
+            }
             if (!state.hasVisibleCalendars) {
                 NoCalendarsShown(onChooseCalendars)
             }
@@ -209,10 +225,11 @@ private fun MonthGrid(
                 val rows = remember(visibleMonth, state.firstDayOfWeek) {
                     visibleMonthCells(visibleMonth, state.firstDayOfWeek).chunked(7)
                 }
-                val rowHeight = maxHeight / rows.size
+                val rowHeight = maxOf(maxHeight / rows.size, dayDiscSize() + 11.dp)
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp),
                 ) {
                     rows.forEach { week ->
@@ -637,17 +654,18 @@ private fun DayCell(
     } else {
         pluralStringResource(R.plurals.month_day_events, events.size, events.size, dayText)
     }
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .clip(shape)
             .selectable(selected = isSelected, onClick = onClick)
             .semantics { contentDescription = description },
     ) {
         val discSize = dayDiscSize()
+        val roomy = maxHeight >= discSize + 21.dp
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 4.dp, vertical = 6.dp)
+                .padding(horizontal = 4.dp, vertical = if (roomy) 6.dp else 1.dp)
                 .clearAndSetSemantics {},
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
