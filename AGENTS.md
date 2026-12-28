@@ -643,6 +643,12 @@ and the accent on controls.
   goes through `updateEventFollowing`, latest split first. An RDATE becomes a one-off copy. That
   function is deliberately separate from `IcsTransfer.import` so these rules are testable without a
   `Context` or a document URI.
+- **A failed read is null, never an empty list.** `getReminderMinutes`, `getAttendees`, their batch
+  forms and `getEventsForExport` return null when the provider refuses. The editor, a move and an
+  export stop there: an empty list would delete the reminders, or replace an old export with an
+  incomplete one.
+- **A colour is exported twice.** RFC 7986 `COLOR` takes CSS names only, so `Ics.write` puts the
+  nearest name there and the exact value in `X-FOSCAL-COLOR`, which the reader prefers.
 - **`Events.UID_2445` is the import identity.** Every imported event is written with its UID, a
   synthetic one when the file has none, and `findEventUids` skips a series already on the target
   calendar with everything that belongs to it, so a second import of the same file adds nothing.

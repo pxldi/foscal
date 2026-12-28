@@ -85,6 +85,7 @@
     <string name="scope_delete_all">Alle Termine</string>
 
     <string name="detail_not_found">Termin nicht gefunden.</string>
+    <string name="editor_load_failed">Dieser Termin konnte nicht gelesen werden. Versuche es noch einmal.</string>
     <string name="detail_calendar_fallback">Kalender</string>
     <string name="detail_calendar_read_only">%s · schreibgeschützt</string>
     <string name="detail_edit">Termin bearbeiten</string>

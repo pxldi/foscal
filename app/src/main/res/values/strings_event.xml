@@ -103,6 +103,7 @@
 
     <!-- Event detail screen. -->
     <string name="detail_not_found">Event not found.</string>
+    <string name="editor_load_failed">Couldn\'t read this event. Try again.</string>
     <!-- Shown when the event's calendar is unknown. -->
     <string name="detail_calendar_fallback">Calendar</string>
     <!-- %s is the calendar's name. -->

@@ -7,6 +7,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeFormatter.BASIC_ISO_DATE
+import java.util.Locale
 import kotlin.math.abs
 
 /**
@@ -61,6 +62,10 @@ data class IcsEvent(
     val access: EventAccess? = null,
     /** TRANSP, or null when the file does not say. */
     val availability: EventAvailability? = null,
+    /** STATUS, or null when the file does not say. The reader resolves CANCELLED itself. */
+    val status: EventStatus? = null,
+    /** The event's own colour as an ARGB int, or null when it follows its calendar. */
+    val color: Int? = null,
 ) {
     /** Whether this VEVENT replaces one occurrence of another VEVENT with the same [uid]. */
     val isOverride: Boolean get() = recurrenceId != null
@@ -78,6 +83,8 @@ object Ics {
     const val MIME_TYPE = "text/calendar"
 
     private const val CRLF = "\r\n"
+
+    private const val EXACT_COLOR = "X-FOSCAL-COLOR"
 
     /**
      * RFC 5545 §3.1: content lines are folded at 75 *octets*, not characters. Folding by character
@@ -154,6 +161,23 @@ object Ics {
                 ?.let { sb.line("DESCRIPTION:${escape(it)}") }
             event.rrule?.takeIf { it.isNotBlank() }
                 ?.let { sb.line("RRULE:${it.removePrefix("RRULE:")}") }
+            when (event.access) {
+                EventAccess.PUBLIC -> sb.line("CLASS:PUBLIC")
+                EventAccess.PRIVATE -> sb.line("CLASS:PRIVATE")
+                EventAccess.CONFIDENTIAL -> sb.line("CLASS:CONFIDENTIAL")
+                null -> Unit
+            }
+            when (event.availability) {
+                EventAvailability.FREE -> sb.line("TRANSP:TRANSPARENT")
+                EventAvailability.BUSY -> sb.line("TRANSP:OPAQUE")
+                null -> Unit
+            }
+            event.status?.let { sb.line("STATUS:${it.name}") }
+            event.color?.let {
+                // COLOR takes CSS names only, so the exact value goes in a property of our own.
+                sb.line("COLOR:${CssColors.nearest(it)}")
+                sb.line("$EXACT_COLOR:#%06X".format(Locale.ROOT, it and 0xFFFFFF))
+            }
             event.organizer?.let { sb.line(organizerLine(it)) }
             for (attendee in event.attendees) sb.line(attendeeLine(attendee))
             // Cancelled occurrences ride on the master as EXDATE rather than as their own
@@ -165,6 +189,14 @@ object Ics {
                     sb.line("EXDATE;VALUE=DATE:${exdates.joinToString(",") { utcDate(it) }}")
                 } else {
                     sb.line(timeProperty("EXDATE", exdates, zone))
+                }
+            }
+            val rdates = event.rdates.distinct().sorted()
+            if (rdates.isNotEmpty()) {
+                if (event.allDay) {
+                    sb.line("RDATE;VALUE=DATE:${rdates.joinToString(",") { utcDate(it) }}")
+                } else {
+                    sb.line(timeProperty("RDATE", rdates, zone))
                 }
             }
             for (minutes in event.reminderMinutes.distinct().sorted()) {
@@ -552,6 +584,9 @@ object Ics {
         var cancelled = false
         var access: EventAccess? = null
         var availability: EventAvailability? = null
+        var status: EventStatus? = null
+        var namedColor: Int? = null
+        var exactColor: Int? = null
         var organizer: Attendee? = null
         val exdates = mutableListOf<DateValue>()
         val rdates = mutableListOf<DateValue>()
@@ -582,7 +617,14 @@ object Ics {
                 "DTEND" -> end = parseDateToken(line.value, line.params, zones)
                 "DURATION" -> duration = parseDuration(line.value)
                 "RRULE" -> rrule = line.value.trim().takeIf { it.isNotBlank() }
-                "STATUS" -> cancelled = line.value.trim().equals("CANCELLED", ignoreCase = true)
+                "STATUS" -> {
+                    val value = line.value.trim().uppercase()
+                    cancelled = value == "CANCELLED"
+                    status = EventStatus.entries.firstOrNull { it.name == value }
+                }
+                "COLOR" -> namedColor = CssColors.parse(line.value)
+                EXACT_COLOR -> exactColor = Regex("#([0-9A-Fa-f]{6})").matchEntire(line.value.trim())
+                    ?.let { it.groupValues[1].toInt(16) or 0xFF000000.toInt() }
                 "CLASS" -> access = when (line.value.trim().uppercase()) {
                     "PUBLIC" -> EventAccess.PUBLIC
                     "PRIVATE" -> EventAccess.PRIVATE
@@ -656,6 +698,8 @@ object Ics {
                 rdates = rdates.map(onSeriesDay).filter { it != startInstant }.distinct().sorted(),
                 access = access,
                 availability = availability,
+                status = status,
+                color = exactColor ?: namedColor,
             )
             return Parsed(event, cancelled)
         }

@@ -221,6 +221,12 @@ class EventEditorViewModel @Inject constructor(
                 val event = repository.getEventOccurrence(eventId, startArg ?: 0L)
                 val reminders = repository.getReminderMinutes(eventId)
                 val attendees = repository.getAttendees(eventId)
+                if (event != null && (reminders == null || attendees == null)) {
+                    // Opening without them would delete both on the next save.
+                    _state.update { it.copy(loading = false, finished = true) }
+                    messages.post(uiText(R.string.editor_load_failed))
+                    return@launch
+                }
                 if (event != null) {
                     val cal = event.calendarId
                     val startZ = event.start.atZone(zone)
@@ -257,8 +263,8 @@ class EventEditorViewModel @Inject constructor(
                         // Expand the custom panel when the loaded rule actually uses the extra knobs
                         // so the user sees the real interval/end/by-weekday rather than a bare chip.
                         showCustomRecurrence = spec.isCustom,
-                        reminderMinutes = reminders.distinct().sorted(),
-                        attendees = attendees,
+                        reminderMinutes = reminders.orEmpty().distinct().sorted(),
+                        attendees = attendees.orEmpty(),
                         color = repository.getEventColor(eventId),
                         originalTimezone = event.timezone,
                         calendarReadOnly = calendars.firstOrNull { it.id == cal }?.isWritable == false,
@@ -316,6 +322,7 @@ class EventEditorViewModel @Inject constructor(
                         // rebuilds, exactly as it does when editing.
                         originalRrule = source.rrule,
                         reminderMinutes = repository.getReminderMinutes(copyFrom)
+                            .orEmpty()
                             .distinct()
                             .sorted(),
                         // The copied reminders are a choice already made; switching calendars must

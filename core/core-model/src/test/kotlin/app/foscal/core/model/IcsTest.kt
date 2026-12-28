@@ -581,6 +581,48 @@ class IcsTest {
     }
 
     @Test
+    fun `extra occurrences round trip as rdates`() {
+        val extra = listOf(Instant.parse("2026-07-28T07:00:00Z"), Instant.parse("2026-07-30T07:00:00Z"))
+        val zoned = timed(rrule = "FREQ=WEEKLY").copy(timezone = "Europe/Berlin", rdates = extra)
+        val text = Ics.write(listOf(zoned), stamp)
+        assertTrue(text.contains("RDATE;TZID=Europe/Berlin:20260728T090000,20260730T090000"))
+        assertEquals(extra, Ics.read(text, berlin).single().rdates)
+    }
+
+    @Test
+    fun `visibility, availability, status and colour round trip`() {
+        val color = 0xFFD81B60.toInt()
+        val event = timed().copy(
+            access = EventAccess.CONFIDENTIAL,
+            availability = EventAvailability.FREE,
+            status = EventStatus.TENTATIVE,
+            color = color,
+        )
+        val text = Ics.write(listOf(event), stamp)
+        assertTrue(text.contains("CLASS:CONFIDENTIAL\r\n"))
+        assertTrue(text.contains("TRANSP:TRANSPARENT\r\n"))
+        assertTrue(text.contains("STATUS:TENTATIVE\r\n"))
+        // The name is for other apps, the exact value for this one.
+        assertTrue(text.contains("COLOR:crimson\r\n"))
+
+        val read = Ics.read(text, berlin).single()
+        assertEquals(EventAccess.CONFIDENTIAL, read.access)
+        assertEquals(EventAvailability.FREE, read.availability)
+        assertEquals(EventStatus.TENTATIVE, read.status)
+        assertEquals(color, read.color)
+        assertEquals(0xFF6495ED.toInt(), Ics.read(
+            text.replace(Regex("X-FOSCAL-COLOR.*\r\n"), "").replace("crimson", "CornflowerBlue"),
+            berlin,
+        ).single().color)
+    }
+
+    @Test
+    fun `an ordinary event writes none of the optional properties`() {
+        val text = Ics.write(listOf(timed()), stamp)
+        for (name in listOf("CLASS", "TRANSP", "STATUS", "COLOR", "RDATE")) assertFalse(text.contains("\n$name"))
+    }
+
+    @Test
     fun `an ordinary event has no exception data`() {
         val read = writeRead(timed())
         assertFalse(read.isOverride)

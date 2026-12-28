@@ -7,6 +7,7 @@ import app.foscal.core.model.Attendee
 import app.foscal.core.model.Event
 import app.foscal.core.model.EventInput
 import app.foscal.core.model.Frequency
+import app.foscal.core.model.ExportDetails
 import app.foscal.core.model.ExportEvent
 import app.foscal.core.model.Ics
 import app.foscal.core.model.IcsEvent
@@ -51,7 +52,9 @@ class IcsTransfer @Inject constructor(
      * that, one per edited occurrence.
      */
     suspend fun export(target: Uri, calendarIds: Set<Long>): Int = withContext(Dispatchers.IO) {
-        val exports = repository.getEventsForExport(calendarIds)
+        // A failed read has to stop here. The file is truncated below, and an earlier export the
+        // user picked as the target would be replaced by an incomplete one.
+        val exports = repository.getEventsForExport(calendarIds) ?: throw IOException(READ_FAILED)
         val ids = exports.flatMap { export ->
             listOf(export.event.id) + export.overrides.map { it.event.id }
         }
@@ -59,7 +62,8 @@ class IcsTransfer @Inject constructor(
         // that syncs them, and writing them as DISPLAY alarms turned them into notifications in
         // whatever app read the file.
         val reminders = repository.getReminderMinutesFor(ids, notifiableOnly = true)
-        val attendees = repository.getAttendeesFor(ids)
+            ?: throw IOException(READ_FAILED)
+        val attendees = repository.getAttendeesFor(ids) ?: throw IOException(READ_FAILED)
         val events = exports.flatMap { it.toIcsEvents(reminders, attendees) }
         val text = Ics.write(events)
         // "wt" truncates. Plain "w" leaves any bytes past the new content in place, so exporting a
@@ -112,6 +116,7 @@ class IcsTransfer @Inject constructor(
     }
 
     companion object {
+        private const val READ_FAILED = "Could not read the calendar"
         private const val MAX_IMPORT_BYTES = 16 * 1024 * 1024
 
         /** Default document name offered in the save dialog. */
@@ -262,6 +267,7 @@ private fun standaloneUid(override: IcsEvent): String =
 internal fun Event.toIcsEvent(
     reminderMinutes: List<Int>,
     attendees: List<Attendee> = emptyList(),
+    details: ExportDetails = ExportDetails(),
 ): IcsEvent = IcsEvent(
     title = title,
     start = start,
@@ -278,6 +284,10 @@ internal fun Event.toIcsEvent(
     // happens here rather than the writer emitting two ORGANIZER lines for a malformed row.
     organizer = attendees.firstOrNull { it.isOrganizer },
     attendees = attendees.filterNot { it.isOrganizer },
+    access = details.access,
+    availability = details.availability,
+    status = details.status,
+    color = details.color,
 )
 
 /**
@@ -295,12 +305,17 @@ internal fun ExportEvent.toIcsEvents(
     val master = event.toIcsEvent(
         reminders[event.id].orEmpty(),
         attendees[event.id].orEmpty(),
-    ).copy(exdates = cancelledOccurrences.map(Instant::ofEpochMilli))
+        details,
+    ).copy(
+        exdates = cancelledOccurrences.map(Instant::ofEpochMilli),
+        rdates = extraOccurrences.map(Instant::ofEpochMilli),
+    )
     val uid = master.uid ?: Ics.syntheticUid(master)
     return listOf(master.copy(uid = uid)) + overrides.map { override ->
         override.event.toIcsEvent(
             reminders[override.event.id].orEmpty(),
             attendees[override.event.id].orEmpty(),
+            override.details,
         ).copy(
             uid = uid,
             // RFC 5545 §3.8.5.3: a VEVENT with a RECURRENCE-ID replaces one occurrence and must not
@@ -338,4 +353,6 @@ internal fun IcsEvent.toEventInput(calendarId: Long, zone: ZoneId): EventInput =
     attendees = (listOfNotNull(organizer) + attendees).takeIf { it.isNotEmpty() },
     access = access,
     availability = availability,
+    status = status,
+    color = color,
 )

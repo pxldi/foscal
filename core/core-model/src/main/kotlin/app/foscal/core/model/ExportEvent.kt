@@ -13,6 +13,18 @@ data class ExportEvent(
     val overrides: List<EventOverride> = emptyList(),
     /** Start instants (epoch millis) of occurrences cancelled from the series, ascending. */
     val cancelledOccurrences: List<Long> = emptyList(),
+    /** Start instants (epoch millis) of extra occurrences added to the series, ascending. */
+    val extraOccurrences: List<Long> = emptyList(),
+    val details: ExportDetails = ExportDetails(),
+)
+
+/** Columns of an event row that only the file needs. Null means the row does not say. */
+data class ExportDetails(
+    val access: EventAccess? = null,
+    val availability: EventAvailability? = null,
+    val status: EventStatus? = null,
+    /** The event's own colour, null when it follows its calendar. [Event.color] is never null. */
+    val color: Int? = null,
 )
 
 /**
@@ -27,4 +39,5 @@ data class EventOverride(
     /** Whether the series identifies occurrences by date rather than instant (`ORIGINAL_ALL_DAY`). */
     val originalAllDay: Boolean,
     val event: Event,
+    val details: ExportDetails = ExportDetails(),
 )
