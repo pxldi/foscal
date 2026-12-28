@@ -272,8 +272,7 @@ fun OnboardingRoute(
                         onUseLocal = viewModel::useLocalOnly,
                         onUseExisting = viewModel::useExisting,
                         onUseDavx = {
-                            viewModel.openDavxOrStore()
-                            viewModel.finishAfterSync()
+                            if (viewModel.openDavxOrStore()) viewModel.finishAfterSync()
                         },
                     )
                     OnboardingStep.NOTIFICATIONS -> PersonalizeStep(

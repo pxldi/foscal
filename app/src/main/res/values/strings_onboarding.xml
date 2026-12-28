@@ -29,6 +29,7 @@
     <!-- The name given to the calendar "Start fresh" creates. The user can rename it later. -->
     <string name="onboarding_local_calendar_name">My calendar</string>
     <string name="onboarding_error_create_calendar">Couldn\'t create a calendar. Please grant calendar access and try again.</string>
+    <string name="onboarding_error_open_davx">Nothing on this phone can open the download page. Get DAVx⁵ from f-droid.org and come back.</string>
 
     <!-- Onboarding: last step, preferences. -->
     <string name="onboarding_personalize_title">Make it yours</string>
