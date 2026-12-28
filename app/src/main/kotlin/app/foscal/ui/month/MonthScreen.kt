@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,7 +27,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -50,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalDensity
@@ -69,10 +70,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.foscal.R
 import app.foscal.core.model.Event
-import app.foscal.core.ui.theme.BricolageFamily
 import app.foscal.core.ui.theme.Motion
 import app.foscal.core.ui.theme.onTodayDiscColor
 import app.foscal.core.ui.theme.todayDiscColor
+import app.foscal.ui.common.ColorMark
+import app.foscal.ui.common.widestLabel
 import app.foscal.ui.common.NoCalendarsShown
 import app.foscal.ui.common.pageOnSwipe
 import app.foscal.ui.util.displayTitle
@@ -135,74 +137,97 @@ fun MonthRoute(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            WeekHeader(firstDayOfWeek = state.firstDayOfWeek, showWeekNumbers = state.showWeekNumbers)
-            androidx.compose.foundation.layout.BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .pageOnSwipe(
-                        onPrevious = viewModel::previousMonth,
-                        onNext = viewModel::nextMonth,
-                    ),
-            ) {
-                AnimatedContent(
-                    targetState = state.visibleMonth,
-                    transitionSpec = {
-                        val direction = if (targetState > initialState) {
-                            AnimatedContentTransitionScope.SlideDirection.Start
-                        } else {
-                            AnimatedContentTransitionScope.SlideDirection.End
-                        }
-                        // Slide only. The fade that used to ride along dimmed both grids at once,
-                        // so for the length of the transition neither month was readable. The
-                        // movement already says which way the calendar went.
-                        //
-                        // Medium rather than short: this one travels the full width of the screen,
-                        // and at 90ms that distance reads as a jump cut — the grid is simply
-                        // different, with no sense of which way it went. A tab fade can be that
-                        // quick because it is not moving anywhere.
-                        slideIntoContainer(direction, tween(Motion.DurationMedium)) togetherWith
-                            slideOutOfContainer(direction, tween(Motion.DurationMedium))
-                    },
-                    label = "monthGrid",
-                    modifier = Modifier.fillMaxSize(),
-                ) { visibleMonth ->
-                    val rows = remember(visibleMonth, state.firstDayOfWeek) {
-                        visibleMonthCells(visibleMonth, state.firstDayOfWeek).chunked(7)
-                    }
-                    val rowHeight = maxHeight / rows.size.coerceAtLeast(1)
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                    ) {
-                        rows.forEach { week ->
-                            MonthWeekRow(
-                                weekStart = week.first(),
-                                focusedMonth = visibleMonth,
-                                today = state.today,
-                                selectedDate = state.selectedDate,
-                                eventsByDay = state.eventsByDay,
-                                rowHeight = rowHeight,
-                                showWeekNumber = state.showWeekNumbers,
-                                onDayClick = { date ->
-                                    viewModel.selectDate(date)
-                                },
-                            )
-                        }
-                    }
-                }
+            val grid: @Composable (Modifier) -> Unit = { modifier ->
+                MonthGrid(
+                    state = state,
+                    onPrevious = viewModel::previousMonth,
+                    onNext = viewModel::nextMonth,
+                    onDayClick = viewModel::selectDate,
+                    modifier = modifier,
+                )
             }
-            DayPreviewPanel(
-                date = selectedDate,
-                events = selectedEvents,
-                loaded = state.loaded,
-                onEventClick = onEventClick,
-                modifier = Modifier.weight(1f),
-            )
+            val preview: @Composable (Modifier) -> Unit = { modifier ->
+                DayPreviewPanel(
+                    date = selectedDate,
+                    events = selectedEvents,
+                    loaded = state.loaded,
+                    onEventClick = onEventClick,
+                    modifier = modifier,
+                )
+            }
+            grid(Modifier.weight(1f))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            preview(Modifier.weight(1f))
             if (!state.hasVisibleCalendars) {
                 NoCalendarsShown(onChooseCalendars)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthGrid(
+    state: MonthUiState,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onDayClick: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
+        WeekHeader(firstDayOfWeek = state.firstDayOfWeek, showWeekNumbers = state.showWeekNumbers)
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .pageOnSwipe(
+                    onPrevious = onPrevious,
+                    onNext = onNext,
+                ),
+        ) {
+            AnimatedContent(
+                targetState = state.visibleMonth,
+                transitionSpec = {
+                    val direction = if (targetState > initialState) {
+                        AnimatedContentTransitionScope.SlideDirection.Start
+                    } else {
+                        AnimatedContentTransitionScope.SlideDirection.End
+                    }
+                    // Slide only. The fade that used to ride along dimmed both grids at once,
+                    // so for the length of the transition neither month was readable. The
+                    // movement already says which way the calendar went.
+                    //
+                    // Medium rather than short: this one travels the full width of the screen,
+                    // and at 90ms that distance reads as a jump cut — the grid is simply
+                    // different, with no sense of which way it went. A tab fade can be that
+                    // quick because it is not moving anywhere.
+                    slideIntoContainer(direction, tween(Motion.DurationMedium)) togetherWith
+                        slideOutOfContainer(direction, tween(Motion.DurationMedium))
+                },
+                label = "monthGrid",
+                modifier = Modifier.fillMaxSize(),
+            ) { visibleMonth ->
+                val rows = remember(visibleMonth, state.firstDayOfWeek) {
+                    visibleMonthCells(visibleMonth, state.firstDayOfWeek).chunked(7)
+                }
+                val rowHeight = maxHeight / rows.size
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                ) {
+                    rows.forEach { week ->
+                        MonthWeekRow(
+                            weekStart = week.first(),
+                            focusedMonth = visibleMonth,
+                            today = state.today,
+                            selectedDate = state.selectedDate,
+                            eventsByDay = state.eventsByDay,
+                            rowHeight = rowHeight,
+                            showWeekNumber = state.showWeekNumbers,
+                            onDayClick = onDayClick,
+                        )
+                    }
+                }
             }
         }
     }
@@ -213,7 +238,7 @@ private fun MonthTitle(month: YearMonth, onClick: () -> Unit) {
     val monthName = month.month.getDisplayName(TextStyle.FULL, currentLocale())
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.small)
             .clickable(onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -280,7 +305,7 @@ private fun MonthJumpDialog(
                             val selected = year == initialMonth.year && month == initialMonth.month
                             Surface(
                                 onClick = { onSelect(YearMonth.of(year, month)) },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = MaterialTheme.shapes.small,
                                 color = if (selected) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
@@ -321,23 +346,12 @@ private fun MonthJumpDialog(
     )
 }
 
-/**
- * The month title, plainly.
- *
- * This used to animate glyph by glyph, each letter rolling over on a 28ms stagger. A nine-letter
- * month therefore took the transition duration *plus* a quarter of a second to finish settling —
- * longer than the grid it was labelling, and a stack of nested `AnimatedContent`s competing for
- * frames with the swipe that triggered it. The grid sliding already announces the month change.
- */
 @Composable
 private fun TitleText(text: String, color: Color, fontWeight: FontWeight) {
     Text(
         text,
-        fontFamily = BricolageFamily,
-        fontSize = 24.sp,
-        lineHeight = 28.sp,
+        style = MaterialTheme.typography.titleLarge,
         fontWeight = fontWeight,
-        letterSpacing = (-0.01).em,
         color = color,
         maxLines = 1,
         softWrap = false,
@@ -357,7 +371,6 @@ private fun DayPreviewPanel(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface),
     ) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -441,19 +454,11 @@ private fun DayPreviewPanel(
 /** The widest time label of [events], so the titles line up and no label is cut off. */
 @Composable
 private fun previewTimeWidth(events: List<Event>): Dp {
-    val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
     val is24Hour = LocalUse24HourClock.current
     val locale = currentLocale()
     val allDay = stringResource(R.string.view_all_day)
-    val density = LocalDensity.current
-    return remember(events, measurer, style, is24Hour, locale, allDay, density) {
-        val widest = events
-            .map { previewTimeLabel(it, is24Hour, locale, allDay) }
-            .distinct()
-            .maxOfOrNull { measurer.measure(it, style, maxLines = 1).size.width } ?: 0
-        with(density) { widest.toDp() }
-    }
+    val labels = events.map { previewTimeLabel(it, is24Hour, locale, allDay) }
+    return widestLabel(labels, MaterialTheme.typography.bodyMedium)
 }
 
 @Composable
@@ -461,18 +466,12 @@ private fun MonthPreviewEventRow(event: Event, timeWidth: Dp, onClick: () -> Uni
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(MaterialTheme.shapes.small)
             .clickable(onClick = onClick)
             .padding(horizontal = 2.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(Color(event.color)),
-        )
         Text(
             text = previewTimeLabel(
                 event,
@@ -480,17 +479,17 @@ private fun MonthPreviewEventRow(event: Event, timeWidth: Dp, onClick: () -> Uni
                 currentLocale(),
                 stringResource(R.string.view_all_day),
             ),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier.width(timeWidth),
         )
+        ColorMark(event.color)
         Text(
             text = event.displayTitle(),
             style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -609,7 +608,7 @@ private fun DayCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = MaterialTheme.shapes.small
     val onSurface = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
     // Both of these were animated, and neither could ever animate: AnimatedContent gives each month
@@ -644,6 +643,7 @@ private fun DayCell(
             .selectable(selected = isSelected, onClick = onClick)
             .semantics { contentDescription = description },
     ) {
+        val discSize = dayDiscSize()
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -653,15 +653,14 @@ private fun DayCell(
         ) {
             Box(
                 modifier = Modifier
-                    .size(maxOf(30.dp, with(LocalDensity.current) { 28.sp.toDp() }))
+                    .size(discSize)
                     .clip(CircleShape)
                     .background(discColor),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = date.dayOfMonth.toString(),
-                    fontFamily = BricolageFamily,
-                    fontSize = 15.5.sp,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = if (isToday || isSelected) FontWeight.Bold else FontWeight.Normal,
                     color = numberColor,
                     maxLines = 1,
@@ -671,6 +670,9 @@ private fun DayCell(
         }
     }
 }
+
+@Composable
+private fun dayDiscSize(): Dp = maxOf(30.dp, with(LocalDensity.current) { 28.sp.toDp() })
 
 @Composable
 private fun EventDots(events: List<Event>, inFocusedMonth: Boolean = true) {
@@ -688,7 +690,7 @@ private fun EventDots(events: List<Event>, inFocusedMonth: Boolean = true) {
         events.forEach { event ->
             val color = Color(event.color).copy(alpha = alpha)
             Canvas(modifier = Modifier.size(5.dp)) {
-                drawCircle(color = color)
+                drawRoundRect(color = color, cornerRadius = CornerRadius(1.dp.toPx()))
             }
         }
     }

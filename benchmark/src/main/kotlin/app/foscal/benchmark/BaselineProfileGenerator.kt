@@ -45,13 +45,11 @@ class BaselineProfileGenerator {
 
         // Onboarding only stands in the way on the first pass, so every step is optional: if the
         // first run stops asking these questions the journey should record less, not fail.
-        device.tapIfPresent("Get started")
-        // A bare test device has no accounts on it, so "use what is already here" would finish
-        // onboarding with nothing to draw. Creating the local calendar gives the grid something
-        // real, and falls back to the other path if that card ever goes away.
-        device.tapIfPresent("Create calendar")
         device.tapIfPresent("Continue")
-        device.tapIfPresent("Start using Foscal")
+        // A bare test device has no accounts on it, so its own calendars would leave nothing to
+        // draw. A new local calendar gives the grid something real.
+        device.tapIfPresent("A new calendar")
+        device.tapIfPresent("Open calendar")
         device.wait(Until.hasObject(By.pkg(PACKAGE)), TIMEOUT_MILLIS)
         device.waitForIdle()
 

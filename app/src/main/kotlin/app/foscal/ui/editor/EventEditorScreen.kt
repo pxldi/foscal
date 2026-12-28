@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -101,6 +100,7 @@ import app.foscal.core.model.Attendee
 import app.foscal.core.model.Frequency
 import app.foscal.core.ui.theme.Motion
 import app.foscal.ui.CalendarColors
+import app.foscal.ui.common.ColorMark
 import app.foscal.ui.common.DeleteEventDialog
 import app.foscal.ui.common.RecurrenceScopeDialog
 import app.foscal.ui.common.ReminderDurationDialog
@@ -308,7 +308,7 @@ private fun EditorForm(
                         readOnly = true,
                         label = { Text(stringResource(R.string.editor_calendar)) },
                         leadingIcon = {
-                            ColorDot(Modifier.size(14.dp), color = selected?.color ?: 0xFF1976D2.toInt())
+                            ColorMark(selected?.color ?: 0xFF1976D2.toInt(), size = 14.dp)
                         },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
                         colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
@@ -323,7 +323,7 @@ private fun EditorForm(
                         state.availableCalendars.forEach { cal ->
                             DropdownMenuItem(
                                 text = { Text(cal.displayName) },
-                                leadingIcon = { ColorDot(Modifier.size(14.dp), color = cal.color) },
+                                leadingIcon = { ColorMark(cal.color, size = 14.dp) },
                                 onClick = {
                                     viewModel.selectCalendar(cal.id)
                                     expanded = false
@@ -597,15 +597,6 @@ private fun Section(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun ColorDot(modifier: Modifier = Modifier, color: Int) {
-    Box(
-        modifier = modifier
-            .clip(CircleShape)
-            .background(Color(color)),
-    )
-}
-
-@Composable
 private fun ToggleRow(
     label: String,
     checked: Boolean,
@@ -646,7 +637,7 @@ private fun DateTimeRow(
         Text(
             date.format(rememberSkeletonFormatter("EEEMMMd")),
             modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
+                .clip(MaterialTheme.shapes.small)
                 .clickable { showDatePicker = true }
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             style = MaterialTheme.typography.bodyMedium,
@@ -668,7 +659,7 @@ private fun DateTimeRow(
                 Text(
                     time.format(rememberTimeFormatter()),
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(MaterialTheme.shapes.small)
                         .clickable { showTimePicker = true }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.bodyMedium,
@@ -1083,7 +1074,7 @@ private fun EndDateRow(date: LocalDate?, onPick: (LocalDate) -> Unit) {
             date?.format(rememberSkeletonFormatter("EEEMMMdy"))
                 ?: stringResource(R.string.editor_recurrence_pick_date),
             modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
+                .clip(MaterialTheme.shapes.small)
                 .clickable { showPicker = true }
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             style = MaterialTheme.typography.bodyMedium,

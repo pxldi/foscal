@@ -20,9 +20,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.outlined.Colorize
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
@@ -59,8 +62,8 @@ fun AccentPicker(
         AccentColor.FOREST to stringResource(R.string.settings_accent_forest),
     )
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (label != null) Text(label, style = MaterialTheme.typography.bodyMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        if (label != null) Text(label, style = MaterialTheme.typography.bodyLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             presets.forEach { (accent, label) ->
                 val tokens = accent.tokens()
                 AccentSwatch(
@@ -74,7 +77,7 @@ fun AccentPicker(
                 color = Color(customColor),
                 label = stringResource(R.string.settings_accent_custom),
                 selected = selected == AccentColor.CUSTOM,
-                rainbowRing = true,
+                icon = Icons.Outlined.Colorize,
                 onClick = { showPicker = true },
             )
         }
@@ -98,37 +101,36 @@ private fun AccentSwatch(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-    rainbowRing: Boolean = false,
+    icon: ImageVector? = null,
 ) {
-    val rainbow = Brush.sweepGradient(
-        listOf(
-            Color(0xFFE53935), Color(0xFFFFB300), Color(0xFF43A047),
-            Color(0xFF00ACC1), Color(0xFF1E88E5), Color(0xFF8E24AA), Color(0xFFE53935),
-        ),
-    )
     Column(
         modifier = Modifier
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .size(width = 60.dp, height = 78.dp),
+            .width(64.dp)
+            .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(
             modifier = Modifier
-                .size(52.dp)
+                .size(44.dp)
                 .clip(CircleShape)
                 .background(color)
-                .then(
-                    when {
-                        selected -> Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                        rainbowRing -> Modifier.border(2.dp, rainbow, CircleShape)
-                        else -> Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                    },
+                .border(
+                    width = if (selected) 3.dp else 1.dp,
+                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant,
+                    shape = CircleShape,
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            if (selected) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = contrastColor(color.toArgb()))
+            val mark = if (selected) Icons.Filled.Check else icon
+            if (mark != null) {
+                Icon(
+                    mark,
+                    contentDescription = null,
+                    tint = contrastColor(color.toArgb()),
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
         Text(

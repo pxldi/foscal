@@ -128,8 +128,6 @@ fun LocationViewerRoute(
                 title = {
                     Text(
                         state.label.ifBlank { viewModel.locationText },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                     )
                 },

@@ -26,7 +26,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -320,7 +321,7 @@ private fun DragSheet(
 
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                shape = MaterialTheme.shapes.large.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -364,7 +365,7 @@ private fun DragHandle(onDrag: (Float) -> Unit, onDragStopped: () -> Unit) {
             modifier = Modifier
                 .width(32.dp)
                 .height(4.dp)
-                .clip(RoundedCornerShape(50))
+                .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
         )
     }
@@ -390,7 +391,7 @@ private fun ViewRow(current: CalendarView, onSelect: (CalendarView) -> Unit) {
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(MaterialTheme.shapes.small)
                     .background(
                         if (selected) {
                             MaterialTheme.colorScheme.primaryContainer
@@ -446,12 +447,12 @@ private fun CalendarToggle(row: CalendarRow, onToggle: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(22.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .clip(MaterialTheme.shapes.extraSmall)
                 .background(if (visible) color else Color.Transparent)
                 .border(
                     width = 2.dp,
                     color = if (visible) color else MaterialTheme.colorScheme.outline,
-                    shape = RoundedCornerShape(6.dp),
+                    shape = MaterialTheme.shapes.extraSmall,
                 ),
             contentAlignment = Alignment.Center,
         ) {

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -91,50 +90,42 @@ fun ReminderDiagnosticsCard(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { viewModel.refresh() }
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-    ) {
-        Column {
-            DiagnosticsHeader(
-                issues = state.issues,
-                loading = state.loading,
-                expanded = expanded,
-                onToggle = { expanded = !expanded },
-            )
-            AnimatedVisibility(visible = expanded) {
-                Column(
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    state.issues.forEach { issue ->
-                        HorizontalDivider()
-                        IssueRow(
-                            issue = issue,
-                            onFix = { fix ->
-                                runFix(
-                                    context = context,
-                                    fix = fix,
-                                    onGrantCalendar = {
-                                        permissionLauncher.launch(
-                                            CalendarPermissionState.REQUIRED_PERMISSIONS,
-                                        )
-                                    },
-                                    onResync = viewModel::resync,
-                                )
-                            },
-                        )
-                    }
+    Column(modifier) {
+        DiagnosticsHeader(
+            issues = state.issues,
+            loading = state.loading,
+            expanded = expanded,
+            onToggle = { expanded = !expanded },
+        )
+        AnimatedVisibility(visible = expanded) {
+            Column(
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                state.issues.forEach { issue ->
                     HorizontalDivider()
-                    SyncSummary(
-                        health = state.health,
-                        resyncing = state.resyncing,
-                        onResync = viewModel::resync,
+                    IssueRow(
+                        issue = issue,
+                        onFix = { fix ->
+                            runFix(
+                                context = context,
+                                fix = fix,
+                                onGrantCalendar = {
+                                    permissionLauncher.launch(
+                                        CalendarPermissionState.REQUIRED_PERMISSIONS,
+                                    )
+                                },
+                                onResync = viewModel::resync,
+                            )
+                        },
                     )
                 }
+                HorizontalDivider()
+                SyncSummary(
+                    health = state.health,
+                    resyncing = state.resyncing,
+                    onResync = viewModel::resync,
+                )
             }
         }
     }
@@ -170,7 +161,7 @@ private fun DiagnosticsHeader(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onToggle)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {

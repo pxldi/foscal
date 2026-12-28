@@ -121,7 +121,7 @@ class AgendaWidgetFactory(private val context: Context) : RemoteViewsService.Rem
             first == last -> {
                 val start = event.start.atZone(zone).toLocalTime().format(timeFmt)
                 val end = event.end.atZone(zone).toLocalTime().format(timeFmt)
-                "$start - $end"
+                "$start – $end"
             }
             else -> {
                 val start = event.start.atZone(zone).toLocalTime().format(timeFmt)
@@ -131,7 +131,7 @@ class AgendaWidgetFactory(private val context: Context) : RemoteViewsService.Rem
         // Location last, on the same separator as the rest: it is the thing you check second,
         // after "when", and it is also the part most likely to be missing.
         val place = event.location?.trim().orEmpty()
-        return listOf(whenLabel, place).filter { it.isNotBlank() }.joinToString("  •  ")
+        return listOf(whenLabel, place).filter { it.isNotBlank() }.joinToString(" · ")
     }
 
     companion object {

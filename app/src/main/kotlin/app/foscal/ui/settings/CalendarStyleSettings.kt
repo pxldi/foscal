@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -32,7 +31,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import app.foscal.core.ui.theme.SofiaSansCondensed
 import app.foscal.R
 import app.foscal.core.data.Preferences
 import app.foscal.core.model.EventColorStrength
@@ -57,15 +58,15 @@ fun CalendarStyleSettings(
     state: EventStyleState,
     viewModel: EventStyleViewModel,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        StylePreview(modifier = Modifier.padding(horizontal = 12.dp))
+    Column {
+        StylePreview(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp))
 
         StyleHeader(stringResource(R.string.settings_style_colours))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             EventColorStrength.entries.forEach { strength ->
                 StrengthSwatch(
@@ -95,7 +96,6 @@ fun CalendarStyleSettings(
             ),
             checked = state.wrapTitles,
             onToggle = viewModel::setWrapTitles,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
         )
     }
 }
@@ -104,65 +104,55 @@ fun CalendarStyleSettings(
 private fun StyleHeader(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 2.dp),
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 6.dp),
     )
 }
 
 /** Three days of a made-up week, drawn the way the real grid would draw them. */
 @Composable
 private fun StylePreview(modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(PreviewHourHeight * PreviewHours),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 12.dp)
-                .height(PreviewHourHeight * PreviewHours),
-        ) {
-            Column(modifier = Modifier.padding(end = 6.dp)) {
-                for (hour in 0 until PreviewHours) {
-                    Box(Modifier.height(PreviewHourHeight), contentAlignment = Alignment.TopEnd) {
-                        Text(
-                            "%02d:00".format(PreviewFirstHour + hour),
-                            fontSize = 9.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+        Column(modifier = Modifier.padding(end = 6.dp)) {
+            for (hour in 0 until PreviewHours) {
+                Box(Modifier.height(PreviewHourHeight), contentAlignment = Alignment.TopEnd) {
+                    Text(
+                        "%02d:00".format(PreviewFirstHour + hour),
+                        fontSize = 9.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
-            (0 until PreviewColumns).forEach { column ->
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .padding(horizontal = 1.dp),
-                ) {
-                    for (hour in 1 until PreviewHours) {
-                        HorizontalDivider(
-                            modifier = Modifier.offset(y = PreviewHourHeight * hour),
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        )
-                    }
-                    PreviewSamples.filter { it.column == column }.forEach { sample ->
-                        PreviewBlock(
-                            sample = sample,
-                            modifier = Modifier
-                                .offset(y = PreviewHourHeight * (sample.startMinute / 60f))
-                                .fillMaxWidth()
-                                .height(
-                                    PreviewHourHeight *
-                                        ((sample.endMinute - sample.startMinute) / 60f) - 2.dp,
-                                ),
-                        )
-                    }
+        }
+        (0 until PreviewColumns).forEach { column ->
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .padding(horizontal = 1.dp),
+            ) {
+                for (hour in 1 until PreviewHours) {
+                    HorizontalDivider(
+                        modifier = Modifier.offset(y = PreviewHourHeight * hour),
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                    )
+                }
+                PreviewSamples.filter { it.column == column }.forEach { sample ->
+                    PreviewBlock(
+                        sample = sample,
+                        modifier = Modifier
+                            .offset(y = PreviewHourHeight * (sample.startMinute / 60f))
+                            .fillMaxWidth()
+                            .height(
+                                PreviewHourHeight *
+                                    ((sample.endMinute - sample.startMinute) / 60f) - 2.dp,
+                            ),
+                    )
                 }
             }
         }
@@ -174,7 +164,7 @@ private fun PreviewBlock(sample: PreviewSample, modifier: Modifier) {
     val colors = eventColors(CalendarColors.pick(sample.colorIndex))
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(5.dp))
+            .clip(MaterialTheme.shapes.extraSmall)
             .background(colors.container)
             .padding(horizontal = 3.dp, vertical = 1.dp),
     ) {
@@ -182,7 +172,9 @@ private fun PreviewBlock(sample: PreviewSample, modifier: Modifier) {
             stringResource(sample.title),
             color = colors.content,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 10.sp.scaledBy(LocalEventTextScale.current),
+            fontFamily = SofiaSansCondensed,
+            fontSize = 12.sp.scaledBy(LocalEventTextScale.current),
+            lineHeight = 1.1.em,
             maxLines = if (LocalWrapEventTitles.current) 3 else 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -204,7 +196,7 @@ private fun StrengthSwatch(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(MaterialTheme.shapes.small)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -214,7 +206,7 @@ private fun StrengthSwatch(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(4.dp)),
+                    .clip(MaterialTheme.shapes.extraSmall),
                 verticalArrangement = Arrangement.spacedBy(1.dp),
             ) {
                 SwatchColorIndices.forEach { index ->

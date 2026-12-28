@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.foscal.R
+import app.foscal.ui.common.ColorMark
 import app.foscal.core.model.Calendar
 import app.foscal.ui.util.asString
 
@@ -87,12 +88,7 @@ fun ImportIcsDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Box(
-                                Modifier
-                                    .size(14.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(calendar.color)),
-                            )
+                            ColorMark(calendar.color, size = 14.dp)
                             Text(calendar.displayName, style = MaterialTheme.typography.bodyLarge)
                         }
                     }

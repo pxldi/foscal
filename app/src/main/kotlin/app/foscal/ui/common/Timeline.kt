@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -70,6 +69,8 @@ import app.foscal.R
 import app.foscal.core.model.Event
 import app.foscal.core.ui.theme.LocalIsDarkTheme
 import app.foscal.core.ui.theme.Motion
+import app.foscal.core.ui.theme.SofiaSans
+import app.foscal.core.ui.theme.SofiaSansCondensed
 import app.foscal.ui.eventColors
 import app.foscal.ui.util.displayTitle
 import app.foscal.ui.util.LocalEventTextScale
@@ -199,7 +200,6 @@ fun TimelineLayout(
     // every recomposition, restarting the marker ticker below before its delay ever elapsed.
     now: Instant = remember { Instant.now() },
     zone: ZoneId = ZoneId.systemDefault(),
-    blockCornerRadius: Dp = if (compact) 5.dp else 7.dp,
     accentStripe: Boolean = !compact,
     onTimeRangeSelected: ((startMillis: Long, endMillis: Long) -> Unit)? = null,
     onEventMove: ((event: Event, newStartMillis: Long, newEndMillis: Long) -> Unit)? = null,
@@ -312,7 +312,7 @@ fun TimelineLayout(
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (allDayEvents.isNotEmpty()) {
-            AllDayHeader(days = days, onEventClick = onEventClick)
+            AllDayHeader(days = days, compact = compact, onEventClick = onEventClick)
             HorizontalDivider(
                 modifier = Modifier.padding(start = timelineGutterWidth(), end = TimelineEndInset),
                 color = gridColor,
@@ -512,7 +512,6 @@ fun TimelineLayout(
                                     heightDp = drawnHeight,
                                     compact = compact,
                                     accentStripe = accentStripe,
-                                    cornerRadius = blockCornerRadius,
                                     nested = pe.depth > 0,
                                     modifier = Modifier
                                         .offset(
@@ -582,7 +581,7 @@ fun TimelineLayout(
                                             .fillMaxWidth()
                                             .height(range.heightAt(hourHeight))
                                             .padding(horizontal = 3.dp)
-                                            .clip(RoundedCornerShape(6.dp))
+                                            .clip(MaterialTheme.shapes.extraSmall)
                                             .background(
                                                 MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
                                             ),
@@ -599,7 +598,6 @@ fun TimelineLayout(
                                         NewEventPlaceholder(
                                             label = pendingLabel.orEmpty(),
                                             compact = compact,
-                                            cornerRadius = blockCornerRadius,
                                             modifier = Modifier
                                                 .offset(y = hourHeight * (range.first / 60f))
                                                 .fillMaxWidth()
@@ -684,7 +682,7 @@ fun TimelineLayout(
                                         .coerceAtLeast(0.dp),
                                 )
                                 .onSizeChanged { bubbleWidth = with(density) { it.width.toDp() } }
-                                .clip(RoundedCornerShape(50))
+                                .clip(MaterialTheme.shapes.extraSmall)
                                 .background(MaterialTheme.colorScheme.primary)
                                 .padding(horizontal = 9.dp, vertical = 3.dp),
                         ) {
@@ -752,12 +750,11 @@ private fun minuteLabel(minute: Int, formatter: DateTimeFormatter): String =
 private fun NewEventPlaceholder(
     label: String,
     compact: Boolean,
-    cornerRadius: Dp,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    val shape = RoundedCornerShape(cornerRadius)
+    val shape = MaterialTheme.shapes.extraSmall
     // Grows in over one Motion.DurationShort. Nothing waits on it — the block is already placed and
     // already tappable on the first frame — so this costs no responsiveness; it only stops a
     // rectangle from materialising out of nothing somewhere the finger was not.
@@ -824,6 +821,7 @@ internal data class AllDaySpan(val event: Event, val firstCol: Int, val lastCol:
  */
 @Composable
 private fun AllDayHeader(
+    compact: Boolean,
     days: List<TimelineDay>,
     onEventClick: (eventId: Long, instanceStartMillis: Long) -> Unit,
 ) {
@@ -845,6 +843,7 @@ private fun AllDayHeader(
                     ) {
                         lane.forEach { span ->
                             AllDayBar(
+                                compact = compact,
                                 event = span.event,
                                 modifier = Modifier
                                     .offset(x = colWidth * span.firstCol)
@@ -898,14 +897,14 @@ internal fun assignAllDayLanes(spans: List<AllDaySpan>): List<List<AllDaySpan>> 
 }
 
 @Composable
-private fun AllDayBar(event: Event, modifier: Modifier, onClick: () -> Unit) {
+private fun AllDayBar(event: Event, compact: Boolean, modifier: Modifier, onClick: () -> Unit) {
     // The same solid fill a timed block gets, from the same helper, so the two cannot drift apart
     // again — which is exactly what had happened: a solid slab up here and a ten-percent wash down
     // there, for two things that are the same kind of object.
     val colors = eventColors(event.color)
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(5.dp))
+            .clip(MaterialTheme.shapes.extraSmall)
             .background(colors.container)
             .clickable(onClick = onClick)
             .padding(horizontal = 7.dp),
@@ -913,8 +912,9 @@ private fun AllDayBar(event: Event, modifier: Modifier, onClick: () -> Unit) {
     ) {
         Text(
             event.displayTitle(),
-            style = MaterialTheme.typography.labelSmall,
-            fontSize = MaterialTheme.typography.labelSmall.fontSize
+            style = MaterialTheme.typography.labelMedium,
+            fontFamily = if (compact) SofiaSansCondensed else SofiaSans,
+            fontSize = MaterialTheme.typography.labelMedium.fontSize
                 .scaledBy(LocalEventTextScale.current),
             color = colors.content,
             fontWeight = FontWeight.Medium,
@@ -931,7 +931,6 @@ private fun EventBlock(
     heightDp: Dp,
     compact: Boolean,
     accentStripe: Boolean,
-    cornerRadius: Dp,
     nested: Boolean = false,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
@@ -966,7 +965,9 @@ private fun EventBlock(
         // The block speaks for itself below; the title alone would be read a second time.
         .clearAndSetSemantics {}
     val textScale = LocalEventTextScale.current
-    val titleScale = (if (compact) 10.sp else 13.sp).scaledBy(textScale)
+    // The condensed cut fits a size more into a week column than the regular one.
+    val titleFamily = if (compact) SofiaSansCondensed else SofiaSans
+    val titleScale = (if (compact) 12.sp else 14.sp).scaledBy(textScale)
     val detailScale = (if (compact) 10.sp else 11.sp).scaledBy(textScale)
     // One line and an ellipsis when the user has turned wrapping off. A week column is narrow
     // enough that a wrapped title is routinely broken mid-word, and some people would rather see
@@ -1007,7 +1008,7 @@ private fun EventBlock(
 
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(cornerRadius))
+            .clip(MaterialTheme.shapes.extraSmall)
             .background(colors.container)
             // A block sitting inside another one is the same colour as the thing underneath it, so
             // without an outline the pair reads as a single shape with a caption halfway down.
@@ -1016,7 +1017,7 @@ private fun EventBlock(
                     Modifier.border(
                         width = 1.5.dp,
                         color = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(cornerRadius),
+                        shape = MaterialTheme.shapes.extraSmall,
                     )
                 } else {
                     Modifier
@@ -1103,11 +1104,12 @@ private fun EventBlock(
                     event.displayTitle(),
                     fontWeight = FontWeight.Medium,
                     color = textColor,
-                    fontSize = 10.sp.scaledBy(textScale),
+                    fontFamily = titleFamily,
+                    fontSize = 11.sp.scaledBy(textScale),
                     // No leading. A ten-minute event is about ten dp of grid, and the two dp a
                     // default line height adds above and below the glyphs is the difference
                     // between a title and a sliced-off title.
-                    lineHeight = 10.sp.scaledBy(textScale),
+                    lineHeight = 11.sp.scaledBy(textScale),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1121,6 +1123,7 @@ private fun EventBlock(
                     event.displayTitle(),
                     fontWeight = FontWeight.SemiBold,
                     color = textColor,
+                    fontFamily = titleFamily,
                     fontSize = titleScale,
                     maxLines = maxTitleLines,
                     overflow = TextOverflow.Ellipsis,
@@ -1131,7 +1134,7 @@ private fun EventBlock(
                     style = LocalTextStyle.current.copy(
                         hyphens = Hyphens.Auto,
                         lineBreak = LineBreak.Paragraph,
-                        lineHeight = 1.2.em,
+                        lineHeight = 1.1.em,
                     ),
                 )
             }

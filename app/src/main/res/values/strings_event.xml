@@ -14,9 +14,9 @@
     <string name="editor_ends">Ends</string>
     <string name="editor_repeats">Repeats</string>
     <!-- The "does not repeat" choice next to Daily, Weekly, Monthly and Yearly. -->
-    <string name="editor_repeat_once">Once</string>
-    <string name="editor_recurrence_customize">Customize…</string>
-    <string name="editor_recurrence_hide">Hide options</string>
+    <string name="editor_repeat_once">Never</string>
+    <string name="editor_recurrence_customize">More options</string>
+    <string name="editor_recurrence_hide">Fewer options</string>
     <!-- Followed by a number stepper and a unit: "Repeat every [2] weeks". -->
     <string name="editor_repeat_every">Repeat every</string>
     <!-- The unit after the stepper; the number itself is shown separately. -->
@@ -40,7 +40,7 @@
     <string name="editor_increase">More</string>
     <!-- When a repeating series stops: Forever, On date, or After a number of occurrences. -->
     <string name="editor_recurrence_ends">Ends</string>
-    <string name="editor_recurrence_forever">Forever</string>
+    <string name="editor_recurrence_forever">Never</string>
     <string name="editor_recurrence_on_date">On date</string>
     <string name="editor_recurrence_after">After</string>
     <string name="editor_recurrence_occurrences">Occurrences</string>
@@ -86,12 +86,12 @@
     <string name="scope_change_title">Change recurring event</string>
     <string name="scope_move_title">Move recurring event</string>
     <string name="scope_message">This event repeats. Apply your change to:</string>
-    <string name="scope_change_this">Change this event</string>
-    <string name="scope_change_following">Change this and following events</string>
-    <string name="scope_change_all">Change all events</string>
-    <string name="scope_move_this">Move this event</string>
-    <string name="scope_move_following">Move this and following events</string>
-    <string name="scope_move_all">Move all events</string>
+    <string name="scope_change_this">This event</string>
+    <string name="scope_change_following">This and following events</string>
+    <string name="scope_change_all">All events</string>
+    <string name="scope_move_this">This event</string>
+    <string name="scope_move_following">This and following events</string>
+    <string name="scope_move_all">All events</string>
 
     <!-- Delete confirmation. -->
     <string name="scope_delete_title">Delete event?</string>
@@ -113,15 +113,15 @@
     <string name="detail_join_provider">Join %s</string>
     <string name="detail_join_call">Join video call</string>
     <!-- %s is a date such as "Wed, 19 Aug 2026". -->
-    <string name="detail_when_all_day">All day · %s</string>
+    <string name="detail_when_all_day">%s\nAll day</string>
     <!-- %1$s and %2$s are the first and last date. -->
-    <string name="detail_when_all_day_range">All day · %1$s – %2$s</string>
+    <string name="detail_when_all_day_range">%1$s – %2$s\nAll day</string>
     <!-- %1$s is the date, %2$s and %3$s the start and end time; the line break is deliberate. -->
     <string name="detail_when_same_day">%1$s\n%2$s – %3$s</string>
     <!-- %1$s start date, %2$s start time, %3$s end date, %4$s end time; the line break is deliberate. -->
     <string name="detail_when_range">%1$s %2$s\n– %3$s %4$s</string>
     <!-- Heading above Yes / Maybe / No for an invitation. -->
-    <string name="detail_rsvp">RSVP</string>
+    <string name="detail_rsvp">Are you going?</string>
     <string name="detail_rsvp_yes">Yes</string>
     <string name="detail_rsvp_maybe">Maybe</string>
     <string name="detail_rsvp_no">No</string>

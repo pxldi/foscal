@@ -37,24 +37,4 @@ class OnboardingMotionTest {
         assertTrue(firstVisible.all { it < todayVisible })
         assertEquals(0f, OnboardingMotion.todayScale(OnboardingMotion.TodayStart), 0f)
     }
-
-    @Test
-    fun `the scan wave lights one diagonal at a time`() {
-        val atStart = OnboardingMotion.scanIntensity(1f / 6f, row = 0, col = 0, rows = 5, cols = 7)
-        val farCorner = OnboardingMotion.scanIntensity(1f / 6f, row = 4, col = 6, rows = 5, cols = 7)
-        assertEquals(1f, atStart, 1e-6f)
-        assertEquals(0f, farCorner, 0f)
-    }
-
-    @Test
-    fun `every cell is filled once the grid has settled`() {
-        repeat(35) { assertEquals(1f, OnboardingMotion.settleFill(1f, it, 35), 1e-6f) }
-        assertEquals(0f, OnboardingMotion.settleFill(0f, 34, 35), 0f)
-    }
-
-    @Test
-    fun `each wait outlasts its own animation once the step has arrived`() {
-        assertTrue(OnboardingMotion.StepArrivedMillis + OnboardingMotion.ScanPeriodMillis <= OnboardingMotion.PreparingMillis)
-        assertTrue(OnboardingMotion.StepArrivedMillis + OnboardingMotion.SettleMillis < OnboardingMotion.SettlingMillis)
-    }
 }

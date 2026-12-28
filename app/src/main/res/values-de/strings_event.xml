@@ -10,9 +10,9 @@
     <string name="editor_starts">Beginn</string>
     <string name="editor_ends">Ende</string>
     <string name="editor_repeats">Wiederholen</string>
-    <string name="editor_repeat_once">Einmalig</string>
-    <string name="editor_recurrence_customize">Anpassen…</string>
-    <string name="editor_recurrence_hide">Optionen ausblenden</string>
+    <string name="editor_repeat_once">Nie</string>
+    <string name="editor_recurrence_customize">Weitere Optionen</string>
+    <string name="editor_recurrence_hide">Weniger Optionen</string>
     <string name="editor_repeat_every">Wiederholen alle</string>
     <plurals name="editor_unit_days">
         <item quantity="one">Tag</item>
@@ -91,11 +91,11 @@
     <string name="detail_duplicate">Duplizieren</string>
     <string name="detail_join_provider">An %s teilnehmen</string>
     <string name="detail_join_call">An Videoanruf teilnehmen</string>
-    <string name="detail_when_all_day">Ganztägig · %s</string>
-    <string name="detail_when_all_day_range">Ganztägig · %1$s – %2$s</string>
+    <string name="detail_when_all_day">%s\nGanztägig</string>
+    <string name="detail_when_all_day_range">%1$s – %2$s\nGanztägig</string>
     <string name="detail_when_same_day">%1$s\n%2$s – %3$s</string>
     <string name="detail_when_range">%1$s %2$s\n– %3$s %4$s</string>
-    <string name="detail_rsvp">Teilnahme</string>
+    <string name="detail_rsvp">Nimmst du teil?</string>
     <string name="detail_rsvp_yes">Ja</string>
     <string name="detail_rsvp_maybe">Vielleicht</string>
     <string name="detail_rsvp_no">Nein</string>
