@@ -31,6 +31,7 @@ What changed for users in each release. Generated from the commit history with
 - **map:** Ask for the location only on request, tell a failed search from no match and add a dark map (7e1c9a0)
 - **ics:** Export visibility, availability, status, colour and extra dates (2a3a21d)
 - **widget:** Reload the events with the date and keep all-day events for the whole day (4cbc7a4)
+- **home:** Open in the last used or chosen view (43ca2e0)
 
 ### Performance
 
