@@ -7,8 +7,7 @@ on:
   # So a release build can still be produced on demand from a branch without pushing to main.
   workflow_dispatch:
 
-# The runner is a single machine with finite RAM, so an older run of the same branch is not worth
-# keeping alive: it is building a commit nobody is going to look at any more.
+# A newer push makes the older run of the same branch pointless.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -29,27 +28,24 @@ jobs:
       # signing or shrinking reasons — neither of which a code review is checking. It still runs on
       # main, on tags, and on demand, so a broken release build is caught before it ships.
       FULL_BUILD: ${{ github.event_name != 'pull_request' }}
-      # One Gradle invocation and a smaller heap than the local default. The runner shares its RAM
-      # with everything else on the machine, and four separate --no-daemon invocations each paid for
-      # their own JVM, configuration phase and Kotlin daemon.
       GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=768m -XX:+UseParallelGC"
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 17
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
         with:
           packages: 'platform-tools platforms;android-37.1 build-tools;37.0.0'
 
       - name: Cache Gradle
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.gradle/caches
@@ -67,16 +63,15 @@ jobs:
             echo "FOSCAL_STORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
           fi
 
-      # Assemble, lint and test in a single invocation: Gradle configures the build once, keeps one
-      # Kotlin compile daemon, and can overlap independent tasks. --max-workers caps how many of
-      # those run at a time, which is the knob that actually decides peak memory.
+      # One invocation: Gradle configures the build once, keeps one Kotlin compile daemon, and
+      # overlaps independent tasks.
       - name: Build, lint and test
         run: |
           TASKS=":app:assembleDebug :app:lintDebug testDebugUnitTest :core:core-model:test"
           if [ "$FULL_BUILD" = "true" ]; then
             TASKS="$TASKS :app:assembleRelease"
           fi
-          ./gradlew $TASKS --no-daemon --max-workers=2
+          ./gradlew $TASKS --no-daemon
         env:
           FOSCAL_STORE_PASSWORD: ${{ secrets.FOSCAL_STORE_PASSWORD }}
           FOSCAL_KEY_ALIAS: ${{ secrets.FOSCAL_KEY_ALIAS }}
@@ -86,7 +81,7 @@ jobs:
       # artifact nobody downloads and storage that has to be paid for either way.
       - name: Upload debug APK
         if: env.FULL_BUILD == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: foscal-debug-apk
           path: app/build/outputs/apk/debug/*.apk
@@ -94,7 +89,7 @@ jobs:
 
       - name: Upload release APK
         if: env.FULL_BUILD == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: foscal-release-apk
           path: app/build/outputs/apk/release/*.apk
@@ -104,7 +99,7 @@ jobs:
       # the only record of which assertion failed is the scrollback of a log that expires.
       - name: Upload test reports
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: test-reports
           path: '**/build/reports/tests/**'
@@ -117,7 +112,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
