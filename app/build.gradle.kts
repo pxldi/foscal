@@ -94,6 +94,9 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+        // Compresses the map library inside the APK, about 9 MB instead of 20. People download the
+        // APK from GitHub, where no store repacks it for them.
+        jniLibs.useLegacyPackaging = true
     }
 
     kotlin {
@@ -101,6 +104,11 @@ android {
             jvmTarget = JvmTarget.JVM_17
         }
     }
+}
+
+// The map library for Intel processors only helps emulators. The variants that run on one keep it.
+androidComponents.onVariants(androidComponents.selector().withName("release")) { variant ->
+    variant.packaging.jniLibs.excludes.addAll("lib/x86/**", "lib/x86_64/**")
 }
 
 dependencies {
@@ -137,8 +145,9 @@ dependencies {
     implementation(libs.hilt.work)
     ksp(libs.androidx.hilt.compiler)
 
-    // OpenStreetMap map view for the on-demand location picker (Apache-2.0, FOSS).
-    implementation(libs.osmdroid.android)
+    // Draws the opt-in map from OpenStreetMap data (BSD-2). The OpenGL build, which also runs on
+    // phones without Vulkan.
+    implementation(libs.maplibre.android)
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)

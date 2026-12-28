@@ -691,10 +691,19 @@ and the accent on controls.
   only from the user's own past locations (`getRecentLocations`), and the detail
   screen's location card hands the text to the device maps app via a `geo:`
   intent. When maps are enabled, "Pick on map" opens `LocationPickerScreen`
-  (osmdroid + OSM tiles); `NominatimGeocoder` forward-geocodes the query to
+  (MapLibre, vector tiles from OpenFreeMap, no key); `NominatimGeocoder` forward-geocodes the query to
   center the map and reverse-geocodes the confirmed pin to an address string —
   the chosen text returns to the editor via the nav back-stack
   (`PICKED_LOCATION_KEY`). Still no stored coordinates; location stays a String.
+- **The map style is ours.** `assets/map_style.json` names each colour as `"@token"`, and
+  `MapStyle` fills in the light or dark value; a token without a colour crashes the map, so
+  `MapStyleTest` checks them all. It is based on OpenMapTiles' Positron style, whose licence is
+  `licenses/map-style-positron.md`; `MapCredit` shows the credit it asks for. Setting a style drops every source, layer and image added in
+  code, so the pin and the location dot go in again whenever `FoscalMapState.style` changes.
+- **The `release` variant ships no x86 map library**, to keep the APK small. Try a minified build on
+  an emulator with `:app:assembleBenchmarkRelease`.
+  Start it with `-gpu swangle`: on the default software renderer MapLibre draws no labels and no pin
+  (maplibre-native issue 3648).
 
 ## Conventions
 

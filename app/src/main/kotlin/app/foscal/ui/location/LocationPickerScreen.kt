@@ -12,11 +12,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -37,10 +42,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,14 +55,11 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.foscal.R
 import app.foscal.ui.feedback.FeedbackSnackbarHost
-import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.MapView
 
 // A wide, ocean-free default view for when there's no text or device location to center on.
 private const val DEFAULT_LATITUDE = 30.0
@@ -81,28 +83,24 @@ fun LocationPickerRoute(
         state.result?.let(onConfirm)
     }
 
-    val mapView = rememberOsmMapView {
-        controller.setZoom(DEFAULT_ZOOM)
-        controller.setCenter(GeoPoint(DEFAULT_LATITUDE, DEFAULT_LONGITUDE))
-    }
+    val map = rememberFoscalMapState(MapCamera(DEFAULT_LATITUDE, DEFAULT_LONGITUDE, DEFAULT_ZOOM))
 
     // Apply any recenter requested by the view model (initial query or a search) exactly once each.
     LaunchedEffect(state.pendingCenter) {
         state.pendingCenter?.let { target ->
-            mapView.controller.setZoom(target.zoom)
-            mapView.controller.setCenter(GeoPoint(target.latitude, target.longitude))
+            map.moveTo(MapCamera(target.latitude, target.longitude, target.zoom))
             viewModel.onCenterConsumed()
         }
     }
 
     val locationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { granted -> if (granted) centerOnDeviceLocation(context, mapView) }
+    ) { granted -> if (granted) centerOnDeviceLocation(context, map) }
     // Without a query the map opens on the user's area, if the permission is already there. The
     // button in the bar asks for it.
     LaunchedEffect(state.useDeviceLocation) {
         if (state.useDeviceLocation) {
-            centerOnDeviceLocation(context, mapView)
+            centerOnDeviceLocation(context, map)
             viewModel.onDeviceLocationConsumed()
         }
     }
@@ -148,16 +146,18 @@ fun LocationPickerRoute(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                // The map runs on behind the navigation bar. What lies on top keeps clear of it.
+                .padding(top = padding.calculateTopPadding()),
         ) {
-            AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
+            FoscalMap(map, Modifier.fillMaxSize())
 
             // Search box floating over the top of the map.
-            var query by remember { mutableStateOf("") }
+            var query by rememberSaveable { mutableStateOf("") }
             Surface(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
                     .padding(12.dp),
                 shape = MaterialTheme.shapes.medium,
                 tonalElevation = 4.dp,
@@ -214,7 +214,11 @@ fun LocationPickerRoute(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 horizontalAlignment = Alignment.End,
             ) {
-                MapCredit()
+                MapCredit(
+                    Modifier.windowInsetsPadding(
+                        WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal),
+                    ),
+                )
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.surface,
@@ -230,7 +234,7 @@ fun LocationPickerRoute(
                     ) {
                         Button(
                             onClick = {
-                                val center = mapView.mapCenter
+                                val center = map.center()
                                 Toast.makeText(context, lookingUpAddress, Toast.LENGTH_SHORT).show()
                                 viewModel.confirm(center.latitude, center.longitude)
                             },
@@ -258,8 +262,8 @@ fun LocationPickerRoute(
     }
 }
 
-/** Centers [mapView] on the device's last-known location if one is available and permitted. */
-private fun centerOnDeviceLocation(context: Context, mapView: MapView) {
+/** Centers [map] on the device's last-known location if one is available and permitted. */
+private fun centerOnDeviceLocation(context: Context, map: FoscalMapState) {
     val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return
     val granted = ContextCompat.checkSelfPermission(
         context,
@@ -280,6 +284,5 @@ private fun centerOnDeviceLocation(context: Context, mapView: MapView) {
             null
         }
     } ?: return
-    mapView.controller.setZoom(DEVICE_ZOOM)
-    mapView.controller.setCenter(GeoPoint(location.latitude, location.longitude))
+    map.moveTo(MapCamera(location.latitude, location.longitude, DEVICE_ZOOM))
 }

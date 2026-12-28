@@ -65,8 +65,8 @@ Invitations and replies are written to the calendar. Your server or account send
 | Calendar | Reading and writing events |
 | Notifications, exact alarms, start after reboot | Reminders |
 | Ignore battery optimisation | Reminders on phones that stop background apps, only if you allow it |
-| Location | Centring the map when you pick a place, only if you turn the map on |
-| Internet | OpenStreetMap tiles and address search, only if you turn the map on |
+| Location | Showing where you are on the map, only when you ask for it |
+| Internet | Map from [OpenFreeMap](https://openfreemap.org) and address search from [Nominatim](https://nominatim.org), only if you turn the map on. Both use OpenStreetMap data |
 
 ## Build
 
