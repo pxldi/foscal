@@ -5,6 +5,7 @@ import app.foscal.core.data.Preferences
 import app.foscal.core.model.Calendar
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -20,7 +21,7 @@ import kotlinx.coroutines.flow.map
 fun visibleCalendarIds(repository: CalendarRepository): Flow<Set<Long>> =
     repository.observeCalendars().map { all ->
         all.asSequence().filter { it.isShown }.map { it.id }.toSet()
-    }
+    }.distinctUntilChanged()
 
 /**
  * [visibleCalendarIds] minus the ones taken out of the month grid.
@@ -36,7 +37,7 @@ fun monthCalendarIds(
     prefs.monthHiddenCalendarIds,
 ) { visible, hiddenInMonth ->
     visible - hiddenInMonth.mapNotNull(String::toLongOrNull).toSet()
-}
+}.distinctUntilChanged()
 
 /**
  * Moves the calendars unticked in Foscal's own preferences into `Calendars.VISIBLE`.

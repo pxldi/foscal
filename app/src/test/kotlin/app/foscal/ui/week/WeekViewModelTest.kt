@@ -39,7 +39,7 @@ class WeekViewModelTest {
     @Test
     fun `paging inside the loaded window never goes back to the provider`() = runTest(dispatcher) {
         val repo = FakeCalendarRepository(calendars = listOf(testCalendar()))
-        val vm = WeekViewModel(repo, FakePreferences(), testPendingDeletes(), UserMessages())
+        val vm = WeekViewModel(repo, FakePreferences(), testPendingDeletes(), UserMessages(), dispatcher)
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
         assertEquals(1, repo.observedWindows.size)
@@ -53,7 +53,7 @@ class WeekViewModelTest {
     @Test
     fun `paging off the end of the window loads a new one`() = runTest(dispatcher) {
         val repo = FakeCalendarRepository(calendars = listOf(testCalendar()))
-        val vm = WeekViewModel(repo, FakePreferences(), testPendingDeletes(), UserMessages())
+        val vm = WeekViewModel(repo, FakePreferences(), testPendingDeletes(), UserMessages(), dispatcher)
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
 
@@ -65,7 +65,7 @@ class WeekViewModelTest {
     @Test
     fun `hasVisibleCalendars is false when every calendar is hidden`() = runTest(dispatcher) {
         val repo = FakeCalendarRepository(calendars = listOf(testCalendar(id = 7, visible = false)))
-        val vm = WeekViewModel(repo, FakePreferences(), testPendingDeletes(), UserMessages())
+        val vm = WeekViewModel(repo, FakePreferences(), testPendingDeletes(), UserMessages(), dispatcher)
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
 
@@ -80,7 +80,7 @@ class WeekViewModelTest {
             calendars = listOf(testCalendar()),
             events = listOf(timedEvent(1, at(faraway, 9), at(faraway, 10), title = "Later")),
         )
-        val vm = WeekViewModel(repo, FakePreferences(), testPendingDeletes(), UserMessages())
+        val vm = WeekViewModel(repo, FakePreferences(), testPendingDeletes(), UserMessages(), dispatcher)
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
 
@@ -109,7 +109,7 @@ class WeekViewModelTest {
                     timedEvent(2, at(monday.plusDays(2), 9), at(monday.plusDays(2), 10), title = "Wed"),
                 ),
             )
-            val vm = WeekViewModel(repo, FakePreferences(), testPendingDeletes(), UserMessages())
+            val vm = WeekViewModel(repo, FakePreferences(), testPendingDeletes(), UserMessages(), dispatcher)
             backgroundScope.launch(dispatcher) { vm.state.collect {} }
             advanceUntilIdle()
 
@@ -130,7 +130,7 @@ class WeekViewModelTest {
             events = listOf(event),
             reminderMinutes = listOf(30, 5),
         )
-        val vm = WeekViewModel(repo, FakePreferences(), testPendingDeletes(), UserMessages())
+        val vm = WeekViewModel(repo, FakePreferences(), testPendingDeletes(), UserMessages(), dispatcher)
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
 
@@ -150,7 +150,7 @@ class WeekViewModelTest {
         val repo = FakeCalendarRepository(calendars = listOf(testCalendar()), events = listOf(event))
         repo.refuseWrites = true
         val messages = UserMessages()
-        val vm = WeekViewModel(repo, FakePreferences(), testPendingDeletes(), messages)
+        val vm = WeekViewModel(repo, FakePreferences(), testPendingDeletes(), messages, dispatcher)
         advanceUntilIdle()
 
         vm.moveEvent(event, at(monday, 11).toEpochMilli(), at(monday, 12).toEpochMilli())
@@ -167,6 +167,7 @@ class WeekViewModelTest {
             FakePreferences(),
             testPendingDeletes(),
             UserMessages(),
+            dispatcher,
         )
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
@@ -187,7 +188,8 @@ class WeekViewModelTest {
                 FakePreferences(),
                 testPendingDeletes(),
                 UserMessages(),
-            )
+            dispatcher,
+        )
             backgroundScope.launch(dispatcher) { vm.state.collect {} }
             advanceUntilIdle()
 
@@ -215,6 +217,7 @@ class WeekViewModelTest {
             prefs,
             testPendingDeletes(),
             UserMessages(),
+            dispatcher,
         )
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()

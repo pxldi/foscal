@@ -44,7 +44,7 @@ class MonthViewModelTest {
                 timedEvent(2, at(today, 9), at(today, 10), title = "Standup"),
             ),
         )
-        val vm = MonthViewModel(repo, FakePreferences(), testPendingDeletes())
+        val vm = MonthViewModel(repo, FakePreferences(), testPendingDeletes(), dispatcher)
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
 
@@ -59,6 +59,7 @@ class MonthViewModelTest {
             FakeCalendarRepository(calendars = listOf(testCalendar())),
             FakePreferences(),
             testPendingDeletes(),
+            dispatcher,
         )
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
@@ -80,6 +81,7 @@ class MonthViewModelTest {
             FakeCalendarRepository(calendars = listOf(testCalendar())),
             FakePreferences(),
             testPendingDeletes(),
+            dispatcher,
         )
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
@@ -94,7 +96,7 @@ class MonthViewModelTest {
     @Test
     fun `paging inside the loaded window never goes back to the provider`() = runTest(dispatcher) {
         val repo = FakeCalendarRepository(calendars = listOf(testCalendar()))
-        val vm = MonthViewModel(repo, FakePreferences(), testPendingDeletes())
+        val vm = MonthViewModel(repo, FakePreferences(), testPendingDeletes(), dispatcher)
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
         assertEquals(1, repo.observedWindows.size)
@@ -108,7 +110,7 @@ class MonthViewModelTest {
     @Test
     fun `paging off the end of the window loads a new one`() = runTest(dispatcher) {
         val repo = FakeCalendarRepository(calendars = listOf(testCalendar()))
-        val vm = MonthViewModel(repo, FakePreferences(), testPendingDeletes())
+        val vm = MonthViewModel(repo, FakePreferences(), testPendingDeletes(), dispatcher)
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
 

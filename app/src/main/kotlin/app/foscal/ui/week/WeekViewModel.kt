@@ -6,6 +6,7 @@ import app.foscal.R
 import app.foscal.core.data.CalendarRepository
 import app.foscal.core.data.Preferences
 import app.foscal.core.model.Event
+import app.foscal.di.Background
 import app.foscal.ui.common.TimelineDay
 import app.foscal.ui.common.moveEvent
 import app.foscal.ui.editor.RecurrenceScope
@@ -17,12 +18,14 @@ import app.foscal.ui.util.Dates
 import app.foscal.ui.util.uiText
 import app.foscal.ui.util.visibleCalendarIds
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
@@ -60,6 +63,7 @@ class WeekViewModel @Inject constructor(
     private val prefs: Preferences,
     private val pendingDeletes: PendingDeletes,
     private val messages: UserMessages,
+    @param:Background private val background: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val zone: ZoneId = ZoneId.systemDefault()
@@ -115,7 +119,7 @@ class WeekViewModel @Inject constructor(
             .flatMap { e -> e.spannedDays(zone).map { d -> d to e } }
             .groupBy({ it.first }, { it.second })
             .mapValues { (_, list) -> list.sortedBy { it.start } }
-    }
+    }.flowOn(background)
 
     val state: StateFlow<WeekUiState> = combine(
         combine(_anchor, _spanDays) { anchor, span -> anchor to span },

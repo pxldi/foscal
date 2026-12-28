@@ -142,10 +142,8 @@ class PendingDeletes internal constructor(
                     repository.deleteEventFollowing(item.eventId, start)
                 RecurrenceScope.ALL_EVENTS -> repository.deleteEvent(item.eventId)
             }
-            // Released after the write, not before, so the event does not reappear for the few
-            // frames the provider's change takes to come back through the views' flows.
-            _pending.update { list -> list.filterNot { it.key == item.key } }
             if (!gone) {
+                release(listOf(item))
                 messages.post(
                     if (item.title.isBlank()) {
                         uiText(R.string.message_delete_failed_untitled)
@@ -155,9 +153,20 @@ class PendingDeletes internal constructor(
                 )
             }
         }
+        // The views read the calendar again a moment after a write. Released any earlier, a deleted
+        // event would show up once more until that read is back.
+        delay(RELEASE_DELAY_MILLIS)
+        release(batch)
+    }
+
+    private fun release(items: List<PendingDelete>) {
+        val keys = items.map { it.key }.toSet()
+        _pending.update { list -> list.filterNot { it.key in keys } }
     }
 
     companion object {
+        private const val RELEASE_DELAY_MILLIS = 500L
+
         /** As long as a Material long snackbar, which is what shows the Undo. */
         const val UNDO_WINDOW_MILLIS = 10_000L
     }

@@ -34,7 +34,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
@@ -508,7 +512,7 @@ class CalendarContractRepository @Inject constructor(
                     .onStart { emit(Unit) }
                     .map { getCalendars() }
             }
-        }.flowOn(Dispatchers.IO)
+        }.distinctUntilChanged().flowOn(Dispatchers.IO)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeEvents(
@@ -524,7 +528,7 @@ class CalendarContractRepository @Inject constructor(
                     .onStart { emit(Unit) }
                     .map { getEvents(calendarIds, from, to) }
             }
-        }.flowOn(Dispatchers.IO)
+        }.distinctUntilChanged().flowOn(Dispatchers.IO)
 
     override suspend fun ensureLocalCalendar(name: String, color: Int): Long? =
         withContext(Dispatchers.IO) {
@@ -2119,6 +2123,13 @@ class CalendarContractRepository @Inject constructor(
         )
     }
 
+    /**
+     * One signal per change under [uri], and at most one every [CHANGE_GAP_MILLIS].
+     *
+     * A sync writes hundreds of rows, and the provider reports each one. Every signal makes the
+     * collector read its whole range again, so signals that arrive during a read or the gap after
+     * it become one.
+     */
     private fun contentChanges(uri: Uri): Flow<Unit> = callbackFlow {
         val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {
@@ -2140,9 +2151,14 @@ class CalendarContractRepository @Inject constructor(
                 // no-op
             }
         }
-    }.flowOn(Dispatchers.IO)
+    }.conflate().transform {
+        emit(it)
+        delay(CHANGE_GAP_MILLIS)
+    }
 
     companion object {
+        private const val CHANGE_GAP_MILLIS = 150L
+
         private const val LOCAL_ACCOUNT_NAME = "Foscal"
 
         /** Column order both instance readers depend on; keep in sync with `readInstanceRow`. */

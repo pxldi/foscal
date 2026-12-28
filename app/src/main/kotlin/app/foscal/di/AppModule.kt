@@ -6,7 +6,15 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import javax.inject.Qualifier
 import javax.inject.Singleton
+
+/** The dispatcher for work that would hold up the main thread, such as grouping events by day. */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class Background
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -19,4 +27,8 @@ object AppModule {
     @Provides
     @Singleton
     fun provideReminderScheduler(impl: AlarmReminderScheduler): ReminderScheduler = impl
+
+    @Provides
+    @Background
+    fun provideBackgroundDispatcher(): CoroutineDispatcher = Dispatchers.Default
 }
