@@ -1,13 +1,18 @@
 package app.foscal.ui.nav
 
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.unveilIn
+import androidx.compose.animation.veilOut
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,16 +29,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.navigationevent.NavigationEvent
 import app.foscal.IntentRoute
+import app.foscal.core.ui.theme.LocalIsDarkTheme
 import app.foscal.core.ui.theme.Motion
 import app.foscal.ui.editor.EventEditorRoute
 import app.foscal.ui.event.EventDetailScreen
@@ -130,6 +139,15 @@ object Routes {
             "&title=&location=&description=&allDay=false"
 }
 
+/** Screens that make or pick something come up from the bottom, and go back down. */
+private val riseUp: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
+    slideIntoContainer(SlideDirection.Up, tween(Motion.DurationMedium))
+}
+private val dropDown: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
+    slideOutOfContainer(SlideDirection.Down, tween(Motion.DurationMedium))
+}
+
+@OptIn(ExperimentalAnimationApi::class)
 @Composable
 fun FoscalNavHost(
     startOnboarding: Boolean,
@@ -202,15 +220,32 @@ fun FoscalNavHost(
     val snackbarHost = remember { SnackbarHostState() }
     FeedbackEffects(snackbarHost, hiltViewModel())
 
+    val veil = Color.Black.copy(alpha = if (LocalIsDarkTheme.current) 0.5f else 0.2f)
+
     CompositionLocalProvider(LocalSnackbarHostState provides snackbarHost) {
     Box(Modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            enterTransition = { fadeIn(tween(Motion.DurationMedium)) },
-            exitTransition = { fadeOut(tween(Motion.DurationMedium)) },
-            popEnterTransition = { fadeIn(tween(Motion.DurationMedium)) },
-            popExitTransition = { fadeOut(tween(Motion.DurationMedium)) },
+            // One page slides over another, and the lower one is only dimmed. Pages share one flat
+            // background, so without the dimming nothing shows where the upper page ends.
+            enterTransition = {
+                slideIntoContainer(SlideDirection.Start, tween(Motion.DurationMedium))
+            },
+            exitTransition = { veilOut(tween(Motion.DurationMedium), veil) },
+            popEnterTransition = { unveilIn(tween(Motion.DurationMedium), veil) },
+            popExitTransition = {
+                slideOutOfContainer(SlideDirection.End, tween(Motion.DurationMedium))
+            },
+            // The gesture drives these by hand, so they are linear and follow the finger.
+            predictivePopEnterTransition = {
+                unveilIn(tween(Motion.DurationMedium, easing = LinearEasing), veil)
+            },
+            predictivePopExitTransition = { edge ->
+                slideOutHorizontally(tween(Motion.DurationMedium, easing = LinearEasing)) { width ->
+                    if (edge == NavigationEvent.EDGE_RIGHT) -width else width
+                }
+            },
         ) {
             composable(
                 route = Routes.ONBOARDING,
@@ -238,20 +273,8 @@ fun FoscalNavHost(
             }
             composable(
                 route = Routes.MAIN,
-                enterTransition = {
-                    if (initialState.destination.route == Routes.ONBOARDING) {
-                        EnterTransition.None
-                    } else {
-                        fadeIn(tween(Motion.DurationMedium))
-                    }
-                },
-                // The calendar never animates itself away. Everything reachable from here is an
-                // overlay that slides over it, and Navigation reads the outgoing screen's
-                // transition from *this* destination — so a fade here is the screen underneath
-                // blanking out while the overlay is still sliding in, which is the doubled-up
-                // motion the editor used to show on save.
-                exitTransition = { ExitTransition.None },
-                popEnterTransition = { EnterTransition.None },
+                // Only onboarding leads here, and the circular reveal below is its transition.
+                enterTransition = { EnterTransition.None },
             ) {
                 OnboardingMainReveal(
                     trigger = onboardingRevealTick,
@@ -324,24 +347,8 @@ fun FoscalNavHost(
                     nullable = true
                 },
             ),
-            enterTransition = {
-                slideIntoContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Up,
-                    tween(Motion.DurationMedium),
-                )
-            },
-            popExitTransition = {
-                slideOutOfContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Down,
-                    tween(Motion.DurationMedium),
-                )
-            },
-            // The screen underneath holds still. It used to fade out as this one slid over it and
-            // fade back in as it slid away, so opening an editor blanked the page behind it and
-            // saving made that page reappear out of nothing — the glitch was two transitions
-            // playing at once, not one bad one.
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
+            enterTransition = riseUp,
+            popExitTransition = dropDown,
         ) { backStackEntry ->
             val pickedLocation by backStackEntry.savedStateHandle
                 .getStateFlow<String?>(Routes.PICKED_LOCATION_KEY, null)
@@ -371,24 +378,8 @@ fun FoscalNavHost(
                     nullable = true
                 },
             ),
-            enterTransition = {
-                slideIntoContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Up,
-                    tween(Motion.DurationMedium),
-                )
-            },
-            popExitTransition = {
-                slideOutOfContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Down,
-                    tween(Motion.DurationMedium),
-                )
-            },
-            // The screen underneath holds still. It used to fade out as this one slid over it and
-            // fade back in as it slid away, so opening an editor blanked the page behind it and
-            // saving made that page reappear out of nothing — the glitch was two transitions
-            // playing at once, not one bad one.
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
+            enterTransition = riseUp,
+            popExitTransition = dropDown,
         ) {
             LocationPickerRoute(
                 onCancel = { navController.popBackStack() },
@@ -408,24 +399,8 @@ fun FoscalNavHost(
                     nullable = true
                 },
             ),
-            enterTransition = {
-                slideIntoContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Up,
-                    tween(Motion.DurationMedium),
-                )
-            },
-            popExitTransition = {
-                slideOutOfContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Down,
-                    tween(Motion.DurationMedium),
-                )
-            },
-            // The screen underneath holds still. It used to fade out as this one slid over it and
-            // fade back in as it slid away, so opening an editor blanked the page behind it and
-            // saving made that page reappear out of nothing — the glitch was two transitions
-            // playing at once, not one bad one.
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
+            enterTransition = riseUp,
+            popExitTransition = dropDown,
         ) {
             LocationViewerRoute(onBack = { navController.popBackStack() })
         }
@@ -434,20 +409,6 @@ fun FoscalNavHost(
         // returning to the calendar.
         composable(
             route = Routes.SETTINGS,
-            enterTransition = {
-                slideIntoContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Start,
-                    tween(Motion.DurationMedium),
-                )
-            },
-            popExitTransition = {
-                slideOutOfContainer(
-                    AnimatedContentTransitionScope.SlideDirection.End,
-                    tween(Motion.DurationMedium),
-                )
-            },
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
         ) {
             SettingsScreen(
                 section = null,
@@ -458,20 +419,6 @@ fun FoscalNavHost(
         composable(
             route = Routes.SETTINGS_SECTION,
             arguments = listOf(navArgument("section") { type = NavType.StringType }),
-            enterTransition = {
-                slideIntoContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Start,
-                    tween(Motion.DurationMedium),
-                )
-            },
-            popExitTransition = {
-                slideOutOfContainer(
-                    AnimatedContentTransitionScope.SlideDirection.End,
-                    tween(Motion.DurationMedium),
-                )
-            },
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
         ) { backStackEntry ->
             SettingsScreen(
                 section = SettingsSection.fromName(backStackEntry.arguments?.getString("section")),
@@ -481,9 +428,6 @@ fun FoscalNavHost(
         }
         composable(
             route = Routes.SEARCH,
-            // An event opened from the results slides over them, so they hold still underneath.
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
         ) {
             SearchRoute(
                 onBack = { navController.popBackStack() },
@@ -504,20 +448,6 @@ fun FoscalNavHost(
                     defaultValue = 0L
                 },
             ),
-            enterTransition = {
-                slideIntoContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Start,
-                    tween(Motion.DurationMedium),
-                )
-            },
-            popExitTransition = {
-                slideOutOfContainer(
-                    AnimatedContentTransitionScope.SlideDirection.End,
-                    tween(Motion.DurationMedium),
-                )
-            },
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
         ) { backStackEntry ->
             val eventId = backStackEntry.arguments?.getLong("eventId") ?: -1L
             val start = backStackEntry.arguments?.getLong("start") ?: 0L
@@ -538,24 +468,8 @@ fun FoscalNavHost(
         }
         composable(
             route = Routes.QUICK_ADD,
-            enterTransition = {
-                slideIntoContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Up,
-                    tween(Motion.DurationMedium),
-                )
-            },
-            popExitTransition = {
-                slideOutOfContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Down,
-                    tween(Motion.DurationMedium),
-                )
-            },
-            // The screen underneath holds still. It used to fade out as this one slid over it and
-            // fade back in as it slid away, so opening an editor blanked the page behind it and
-            // saving made that page reappear out of nothing — the glitch was two transitions
-            // playing at once, not one bad one.
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
+            enterTransition = riseUp,
+            popExitTransition = dropDown,
         ) {
             QuickAddRoute(onBack = { navController.popBackStack() })
         }

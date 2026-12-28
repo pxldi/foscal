@@ -190,6 +190,11 @@ and the accent on controls.
   give it one format string with positional arguments, and counts a `<plurals>`. The app's
   languages are whatever `values-*` folders exist: `generateLocaleConfig` lists them for Android
   13's per-app language setting. German is informal ("du") and calls an event a *Termin*.
+- **Page transitions live on the `NavHost`, once** — a page slides in over the one below, which is
+  only dimmed. All pages share one flat background, so without the dimming nothing shows where the
+  upper page ends. A new destination adds nothing, except `riseUp` and `dropDown` for a screen that
+  makes or picks something. The `predictivePop…` pair is what the back gesture plays; without it the
+  library shrinks the page, white on white.
 - **Motion that is only decoration checks `rememberReducedMotion()`** (`ui/util/ReducedMotion.kt`)
   and shows its finished state when the user has turned animations off. Compose tweens collapse at
   an animator scale of 0 on their own, but `delay`-paced and infinite transitions do not. Decoration
