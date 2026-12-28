@@ -61,6 +61,7 @@ import app.foscal.ui.util.Dates
 import app.foscal.ui.util.LocalUse24HourClock
 import app.foscal.ui.util.currentLocale
 import app.foscal.ui.util.localizedPattern
+import app.foscal.ui.util.rememberSystemZone
 import app.foscal.ui.util.timeFormatter
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -72,7 +73,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 fun SearchRoute(
     onBack: () -> Unit,
     onOpenEventDetail: (eventId: Long, instanceStartMillis: Long) -> Unit,
-    viewModel: SearchViewModel = hiltViewModel(),
+    viewModel: SearchViewModel = hiltViewModel(key = "search-${rememberSystemZone().id}"),
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val search by viewModel.results.collectAsStateWithLifecycle()
