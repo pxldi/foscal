@@ -86,11 +86,15 @@ class MonthViewModelTest {
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
 
-        vm.selectDate(today.plusDays(5)); advanceUntilIdle()
-        assertEquals(today.plusDays(5), vm.state.value.selectedDate)
+        val lastOfMonth = YearMonth.from(today).atEndOfMonth()
+        vm.selectDate(lastOfMonth); advanceUntilIdle()
+        assertEquals(lastOfMonth, vm.state.value.selectedDate)
+        assertEquals(YearMonth.from(today), vm.state.value.visibleMonth)
 
-        vm.selectDate(null); advanceUntilIdle()
-        assertTrue(vm.state.value.selectedDate == null)
+        // The grid also shows the first days of the next month.
+        vm.selectDate(lastOfMonth.plusDays(1)); advanceUntilIdle()
+        assertEquals(lastOfMonth.plusDays(1), vm.state.value.selectedDate)
+        assertEquals(YearMonth.from(today).plusMonths(1), vm.state.value.visibleMonth)
     }
 
     @Test
