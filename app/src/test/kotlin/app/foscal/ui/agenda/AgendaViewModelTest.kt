@@ -42,7 +42,7 @@ class AgendaViewModelTest {
                 timedEvent(4, at(today.plusDays(1), 9), at(today.plusDays(1), 10), title = "Tomorrow"),
             ),
         )
-        val vm = AgendaViewModel(repo, testPendingDeletes())
+        val vm = AgendaViewModel(repo, testPendingDeletes(), dispatcher)
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
 
@@ -58,7 +58,7 @@ class AgendaViewModelTest {
             calendars = listOf(testCalendar()),
             events = listOf(allDayEvent(1, startDay = today, days = 3, title = "Trip")),
         )
-        val vm = AgendaViewModel(repo, testPendingDeletes())
+        val vm = AgendaViewModel(repo, testPendingDeletes(), dispatcher)
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
 
@@ -73,7 +73,7 @@ class AgendaViewModelTest {
     @Test
     fun `hasVisibleCalendars is false when the only calendar is hidden`() = runTest(dispatcher) {
         val repo = FakeCalendarRepository(calendars = listOf(testCalendar(id = 7, visible = false)))
-        val vm = AgendaViewModel(repo, testPendingDeletes())
+        val vm = AgendaViewModel(repo, testPendingDeletes(), dispatcher)
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
 
@@ -83,7 +83,7 @@ class AgendaViewModelTest {
     @Test
     fun `an empty agenda is only reported once the first read is back`() = runTest(dispatcher) {
         val repo = FakeCalendarRepository(calendars = listOf(testCalendar()))
-        val vm = AgendaViewModel(repo, testPendingDeletes())
+        val vm = AgendaViewModel(repo, testPendingDeletes(), dispatcher)
 
         // The screen shows "No events" for an empty, loaded state; before the read it must not.
         assertTrue(vm.state.value.items.isEmpty())
@@ -101,6 +101,7 @@ class AgendaViewModelTest {
         val vm = AgendaViewModel(
             FakeCalendarRepository(calendars = listOf(testCalendar())),
             testPendingDeletes(),
+            dispatcher,
         )
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()

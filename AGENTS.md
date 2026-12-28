@@ -353,6 +353,10 @@ and the accent on controls.
   those duplicates a message the server already sends. `readReminderMinutes(notifiableOnly = true)`
   is the scheduling path; the editor still reads *every* row, since it must round-trip what it did
   not display (see the all-or-nothing rule below).
+- **Provider signals are merged before anything is read.** The provider reports every row a sync
+  writes, so `contentChanges` passes on at most one signal per 150 ms, and `visibleCalendarIds` is
+  distinct. Without both, 200 changes caused 200 full reads and 200 query restarts per view.
+  `PendingDeletes` therefore keeps an event hidden for a moment after its delete is written.
 - **Alarm cancellation is driven by a persisted registry, not by the new reminder list.**
   `reschedule` receives only the reminders that still exist, so deriving what to cancel from it
   strands alarms for deleted events, removed reminders, moved occurrences, and any offset outside

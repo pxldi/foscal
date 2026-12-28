@@ -4,16 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.foscal.core.data.CalendarRepository
 import app.foscal.core.model.Event
+import app.foscal.di.Background
 import app.foscal.ui.feedback.PendingDeletes
 import app.foscal.ui.feedback.withoutPendingDeletes
 import app.foscal.ui.util.Dates
 import app.foscal.ui.util.visibleCalendarIds
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.stateIn
 import java.time.Instant
@@ -123,6 +126,7 @@ private const val AGENDA_PAGE_DAYS = 120L
 class AgendaViewModel @Inject constructor(
     private val repository: CalendarRepository,
     private val pendingDeletes: PendingDeletes,
+    @param:Background private val background: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val zone: ZoneId = ZoneId.systemDefault()
@@ -162,7 +166,7 @@ class AgendaViewModel @Inject constructor(
             windowEnd = lastVisible,
             loaded = true,
         )
-    }.stateIn(
+    }.flowOn(background).stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
         AgendaUiState(today = LocalDate.now(zone)),

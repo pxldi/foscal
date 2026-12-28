@@ -5,18 +5,21 @@ import androidx.lifecycle.viewModelScope
 import app.foscal.core.data.CalendarRepository
 import app.foscal.core.data.Preferences
 import app.foscal.core.model.Event
+import app.foscal.di.Background
 import app.foscal.ui.feedback.PendingDeletes
 import app.foscal.ui.feedback.withoutPendingDeletes
 import app.foscal.ui.util.DayWindow
 import app.foscal.ui.util.Dates
 import app.foscal.ui.util.monthCalendarIds
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
@@ -45,6 +48,7 @@ class MonthViewModel @Inject constructor(
     private val repository: CalendarRepository,
     private val prefs: Preferences,
     private val pendingDeletes: PendingDeletes,
+    @param:Background private val background: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val _visibleMonth = MutableStateFlow(YearMonth.now())
@@ -86,7 +90,7 @@ class MonthViewModel @Inject constructor(
             .filter { it.allDay || minimum <= 0 || it.durationMillis >= minimum * 60_000L }
             .flatMap { e -> e.spannedDays(zone).map { d -> d to e } }
             .groupBy({ it.first }, { it.second })
-    }
+    }.flowOn(background)
 
     private val gridPrefs = combine(
         prefs.firstDayOfWeek,

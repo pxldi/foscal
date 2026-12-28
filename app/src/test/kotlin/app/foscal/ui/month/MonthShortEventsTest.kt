@@ -43,7 +43,7 @@ class MonthShortEventsTest {
 
     @Test
     fun `showing all keeps every event`() = runTest(dispatcher) {
-        val vm = MonthViewModel(repo(), FakePreferences(monthMinimum = 0), testPendingDeletes())
+        val vm = MonthViewModel(repo(), FakePreferences(monthMinimum = 0), testPendingDeletes(), dispatcher)
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
         assertEquals(
@@ -54,7 +54,7 @@ class MonthShortEventsTest {
 
     @Test
     fun `a half-hour threshold drops the fifteen-minute standup`() = runTest(dispatcher) {
-        val vm = MonthViewModel(repo(), FakePreferences(monthMinimum = 30), testPendingDeletes())
+        val vm = MonthViewModel(repo(), FakePreferences(monthMinimum = 30), testPendingDeletes(), dispatcher)
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
         assertEquals(
@@ -66,7 +66,7 @@ class MonthShortEventsTest {
     // The boundary is inclusive: an event exactly as long as the threshold is not "under" it.
     @Test
     fun `an hour threshold keeps an event of exactly an hour`() = runTest(dispatcher) {
-        val vm = MonthViewModel(repo(), FakePreferences(monthMinimum = 60), testPendingDeletes())
+        val vm = MonthViewModel(repo(), FakePreferences(monthMinimum = 60), testPendingDeletes(), dispatcher)
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
         assertEquals(
@@ -77,7 +77,7 @@ class MonthShortEventsTest {
 
     @Test
     fun `an all-day event survives every threshold`() = runTest(dispatcher) {
-        val vm = MonthViewModel(repo(), FakePreferences(monthMinimum = 120), testPendingDeletes())
+        val vm = MonthViewModel(repo(), FakePreferences(monthMinimum = 120), testPendingDeletes(), dispatcher)
         backgroundScope.launch(dispatcher) { vm.state.collect {} }
         advanceUntilIdle()
         assertEquals(
