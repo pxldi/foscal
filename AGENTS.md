@@ -1,35 +1,11 @@
-# AGENTS.md — guidance for AI assistants working on this repo
+# Working on this repo
 
 ## Toolchain
 
-This section describes the **dev container**. On the maintainer's workstation nothing sets the
-variables for you: JDK 17 is at `~/.local/android-dev/jdk` and the SDK at
-`~/.local/android-dev/android-sdk`, so pass them per command
-(`env JAVA_HOME=… ANDROID_HOME=… ./gradlew …`). Check which one you are on with the `echo` below
-before doing either.
-
-**In the container, do not set `JAVA_HOME` or `ANDROID_HOME` yourself — the environment already
-provides them, and overriding them is how you break the build.** Run `./gradlew` directly.
-
-Earlier revisions of this file hardcoded the workstation toolchain under
-`/home/pxldi/.local/android-dev/`. That path does not exist in the current dev container (JDK 17 is at `/usr/local/jdk-17`, the
-SDK at `/usr/local/android-sdk`), and exporting the old paths fails *deceptively*: Gradle
-rejects the bogus `JAVA_HOME` outright, while a bare `java -version` still appears to work
-because it falls back to the system `java` on `PATH`. If you must confirm the toolchain,
-echo the variables rather than assuming a location:
-
-```bash
-echo "$JAVA_HOME $ANDROID_HOME"   # /usr/local/jdk-17 /usr/local/android-sdk
-```
-
-Two consequences of how the SDK is mounted:
-
-- **It is read-only.** Gradle cannot install SDK components on demand, which is why
-  `buildToolsVersion` is pinned in every Android module (see Build configuration).
-- **`sdkmanager` is absent** from `cmdline-tools/latest/bin`, so missing components have to
-  be added to the image rather than fetched from a build.
-
-`local.properties` is absent and not needed; `ANDROID_HOME` covers it.
+JDK 17, and the Android SDK with platform 37.1 and build-tools 37.0.0. Set `JAVA_HOME` and
+`ANDROID_HOME`, or pass them per command (`env JAVA_HOME=… ANDROID_HOME=… ./gradlew …`). Gradle
+cannot install SDK components into a read-only SDK, so `buildToolsVersion` is pinned in every
+Android module (see Build configuration).
 
 ## Commands
 
@@ -45,16 +21,13 @@ Two consequences of how the SDK is mounted:
   `./gradlew :app:assembleDebug :app:lintDebug testDebugUnitTest :core:core-model:test`.
   Run exactly that before pushing — it is one Gradle invocation on purpose, and it is the whole
   gate. The release variant is *not* built on pull requests; it runs on `main`, on tags, and via
-  `workflow_dispatch`. The runner is a single memory-constrained machine shared with everything else
-  on it, so keep the PR job to one invocation, leave `--max-workers=2` alone, and do not add steps
-  that build a second variant. `concurrency.cancel-in-progress` means a force-push supersedes the
-  older run rather than queueing behind it.
+  `workflow_dispatch`. A new push cancels the older run of the same branch.
 - **Never put `[skip ci]` in a commit that a release tag will point at.** GitHub evaluates skip
   directives per *commit*, not per ref, so the tag push inherits the skip and `release.yml` never
   runs — no APK, no GitHub Release, and no failed run to notice. Tempting on a version bump, whose
   tree CI has already passed; it costs the release instead. Recover by dispatching `release.yml`
   with the tag as input rather than by moving the tag.
-- **Nothing ever launches the release APK.** CI assembles it and publishes it; no job installs it or
+- **No job launches the release APK.** CI assembles it and publishes it; no job installs it or
   starts it. Debug builds do not minify, so an R8 mistake is invisible right up until a user opens
   the shipped app. v0.9.0 crashed on every launch for exactly this reason. When a change adds a
   library that resolves anything by name — reflection, a Room database, a service loader — assume
@@ -85,7 +58,7 @@ AGP 9 with **built-in Kotlin support**. Consequences worth knowing before editin
   `:core:core-data`. AGP's default build-tools version trails `compileSdk`, so with the
   pin removed it tries to auto-install `build-tools;36.0.0` and the build dies with
   "The SDK directory is not writable" on any read-only or offline SDK. Keep the pin in
-  step with what the image actually ships (`ls $ANDROID_HOME/build-tools`).
+  step with the installed SDK (`ls $ANDROID_HOME/build-tools`).
 - **`compileSdk` is 37, `targetSdk` is 36.** They are deliberately different: the newest
   androidx libraries require compiling against 37, while 36 is what the app has actually
   been tested against for runtime behavior. Bumping `targetSdk` opts into Android 17
@@ -99,31 +72,17 @@ changes. Do not commit code that does not build or that fails lint.
 
 ## Testing on the emulator
 
-The emulator runs **outside** the dev container and is reached over adb — there is no
-`emulator` binary or system image inside the image, so you cannot start or create an AVD
-from here. `adb devices` is the authority on whether one is attached.
+`adb devices` shows whether one is attached.
 
-- **Verify the device before trusting coordinates.** `adb shell wm size` reports both a physical
-  size and an *override*, and the override is what taps and dumps are in — the current AVD is
-  320x640 physical but 1080x1920 override at density 420. Reading the physical line sends every
-  tap to a third of the screen. Always run it first; a stale factor silently sends every tap to
-  the wrong widget.
-- **`screencap` returns a black frame on this AVD, but `uiautomator dump` works.** There is no
-  point diagnosing the black PNG: use the hierarchy instead. It carries every label and its
-  bounds, which is enough to drive the UI *and* to measure it — a title that wrapped is twice as
-  tall as one that did not, and a text scale change shows up as a wider node. Note that the `text`
-  it reports for an ellipsised label is the *laid out* text, not the original string, which is
-  itself a usable signal.
+- **Check the screen size first.** `adb shell wm size` can report a physical size and an *override*.
+  Taps and dumps use the override.
+- `uiautomator dump` lists every label with its bounds, which is enough to find what to tap. For an
+  ellipsised label it reports the full laid-out text.
 - **`input swipe` cannot produce a long-press drag** — it moves past touch slop before the press
   becomes long. Use `input motionevent DOWN x y`, then separate `MOVE` calls (each round trip is
   well over the long-press timeout), then `UP`.
-- **No KVM, so it is slow.** `am start` returns immediately while the app is still starting;
-  the first frame took ~20s. Poll `dumpsys window | grep mCurrentFocus` until it names the
-  activity instead of screenshotting straight away, or you will capture the launcher and
-  read it as a crash. `adb shell pidof app.foscal` distinguishes "still rendering" from
-  "died".
-- **`sys.boot_completed` reads empty on this image even when boot is done.** Use
-  `dev.bootcomplete`, or just check that `pm list packages` answers.
+- `am start` returns before the first frame. Use `am start -W`, or poll
+  `dumpsys window | grep mCurrentFocus`, before taking a screenshot.
 - Reproduce first-run: `adb shell pm clear app.foscal` then
   `adb shell pm revoke app.foscal android.permission.READ_CALENDAR` (+WRITE_CALENDAR,
   POST_NOTIFICATIONS). Grant back with `pm grant`.
@@ -726,12 +685,12 @@ and the accent on controls.
   `timeline`, `month`, `agenda`, `onboarding`, `settings`, `widget`). Mark a breaking change with
   `!` after the type or a `BREAKING CHANGE:` footer. A pull request's `commits` job rejects any
   other subject, because release notes are built from them.
-- **Release notes are generated, the F-Droid changelog is not.** On a tag, `release.yml` runs
-  git-cliff with `cliff.toml` over the commits since the previous tag and lists `feat`, `fix`,
-  `perf` and breaking changes; the other types stay out of the notes. So the type decides whether a
-  change reaches users' eyes: a user-visible fix filed as `refactor` disappears. The F-Droid text
-  in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` stays hand-written prose under
-  500 bytes. Preview the notes locally with `git cliff --unreleased`.
+- **Release notes are generated.** On a tag, `release.yml` runs git-cliff with `cliff.toml` over the
+  commits since the previous tag and lists `feat`, `fix`, `perf` and breaking changes. A
+  user-visible fix filed as `refactor` is missing from the notes. Preview them with
+  `git cliff --unreleased`.
+- **Releases go to GitHub only**, and people update through Obtainium. The tag has to be
+  `v<versionName>` on a commit in `main`, or `release.yml` stops.
 - Kotlin only (no Java sources).
 - Follow Material 3 in Compose. Theme lives in `:core-ui`.
 - No comments unless they explain *why* something non-obvious is done.

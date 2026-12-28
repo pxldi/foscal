@@ -1,171 +1,97 @@
 <p align="center">
-  <img src="docs/foscal-icon.png" width="128" height="128" alt="Foscal app icon" />
+  <img src="docs/foscal-icon.png" width="112" height="112" alt="Foscal app icon" />
 </p>
 
 <h1 align="center">Foscal</h1>
 
-A free, open-source Android calendar app with a modern Material 3 design. Built for people who want a beautiful, fast, privacy-respecting calendar
-that works both **fully offline** (local calendars) and **online** with any
-CalDAV-compatible server (Nextcloud, ownCloud, Radicale, Baïkal, …) via
-[DAVx⁵](https://www.davx5.com).
+Foscal is a calendar app for Android. It shows and edits the calendars that are already on your
+phone, keeps local calendars that never leave it, and syncs with Nextcloud, ownCloud, Radicale and
+other CalDAV servers through [DAVx⁵](https://www.davx5.com). It has no ads and no tracking, and is
+free software under the GPLv3.
 
-> Status: **beta**. The core calendar is functional and stable: month, week, 3-day,
-> day and agenda views, event create/edit/delete, recurring events, reminders, and
-> offline local calendars all work. Rough edges remain (see [Roadmap](#roadmap)).
+<p align="center">
+  <img src="docs/screenshot-month.png" width="24%" alt="Month view with the events of the selected day below it" />
+  <img src="docs/screenshot-week.png" width="24%" alt="Week view" />
+  <img src="docs/screenshot-agenda.png" width="24%" alt="Agenda view" />
+  <img src="docs/screenshot-detail.png" width="24%" alt="An event with its time, calendar and place" />
+</p>
+
+Foscal is in beta.
 
 ## Install
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/pxldi/foscal"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54" /></a>
 
-Signed APKs are attached to each [GitHub release](https://github.com/pxldi/foscal/releases).
-The badge opens [Obtainium](https://obtainium.imranr.dev) with this repository already filled in,
-so it installs the latest release and keeps it updated. Without Obtainium, download the `.apk`
-from the newest release and open it on the phone.
+The badge opens [Obtainium](https://obtainium.imranr.dev) with this repository filled in. Obtainium
+installs the latest release and tells you about new ones. You can also download the APK from the
+[releases page](https://github.com/pxldi/foscal/releases). Foscal needs Android 8.0 or later. It is
+not on the Play Store or F-Droid.
 
-## Design goals
+## Features
 
-- **Beautiful and modern.** Jetpack Compose + Material 3 with a custom, user-selectable
-  accent palette.
-- **Works offline.** Create and use local calendars without any account or
-  network.
-- **Open sync.** Uses the Android system Calendar Provider, so any installed
-  sync adapter (DAVx⁵ being the recommended one for CalDAV) keeps everything
-  in sync automatically.
-- **Free & open source** under the GNU General Public License v3.
+**Views**
+- Month, week, three days, day and agenda, plus a home screen widget
+- Drag on the day and week grid to create an event or move one
+- Search by title, location and notes
 
-## Current status
+**Events**
+- Repeating events, with changes to one occurrence, this and the following ones, or all
+- Reminders at the exact minute, with snooze
+- Attendees: invite by email, see who accepted, answer invitations
+- A Join button for Meet, Zoom, Teams, Webex, Jitsi, Whereby and Nextcloud Talk links
+- Quick add understands "Dentist Friday 9:30am", and in German also "Urlaub vom 19. bis 23. Okt"
 
-**Working today**
+**Calendars**
+- Local calendars that work without an account
+- Import and export of `.ics` files, including repeating events, time zones and attendees
 
-- Five calendar views, picked from a sheet that the view button in the bottom bar
-  opens: **Month** (centered date numerals with per-calendar color dots;
-  whole-month grids that slide between months and fade out-of-month days to grey,
-  tap the month/year title to jump to a specific month, with an inline day
-  preview under the grid), **Week**, **3 Days** and **Day** (an hourly schedule
-  with a weekday strip, long-press drag-to-create, and long-press drag-to-move
-  timed events, which TalkBack offers as actions instead), and **Agenda** (a grouped schedule with pinned month-and-year
-  headers, a highlighted today, a "Today" jump button, and endless loading of
-  older and newer events as you scroll). The same sheet shows or hides each
-  calendar, and the tick is the one every calendar app on the phone shares. Calendars
-  whose sync is off are left out; Settings → Calendars can turn sync back on. Multi-day and spanning all-day events render on every day they cover.
-- **Custom design system** — the app's own visual voice: the *Bricolage
-  Grotesque* display face on dates and titles, *Hanken Grotesque* for UI, a
-  Cobalt accent, soft color-stripe event cards, a unified app/onboarding icon,
-  and 24-hour time by default. Full light & dark support.
-- **Settings**, opened from the view sheet, covers appearance, behaviour, calendars,
-  reminders, and import & export.
-- **Configurable accent** — pick **Cobalt / Violet / Forest** or a custom color
-  in Settings; the whole UI re-tints instantly and the choice is persisted. On
-  Android 12+ you can instead switch on **wallpaper colors** (Material You) and
-  let the system palette drive the app.
-- **Theme & clock** — force **System / Light / Dark** and toggle **12- / 24-hour
-  time**; both apply live across every screen and persist.
-- **Event editor** — create, edit, and delete events with title, calendar,
-  all-day toggle, start/end date-time pickers, location, attendees, notes, and any
-  number of reminders. Events keep the time zone they were authored in, so editing one that
-  came from CalDAV does not shift it for other clients.
-- **Recurring events** — daily / weekly / monthly / yearly, with a custom
-  editor for interval, end date / occurrence count, and by-weekday
-  selection. Editing or deleting a repeating event prompts for **this
-  occurrence**, **this and following events**, or **the whole series**;
-  single-occurrence changes are stored as proper exceptions and "this and
-  following" splits the series at the chosen point. Recurrence rules synced
-  from CalDAV (BYDAY/INTERVAL/UNTIL) are preserved on unrelated edits.
-- **Reminders / notifications** — exact-alarm reminders via `AlarmManager`,
-  re-scheduled on boot and whenever the calendar changes, delivered on a
-  dedicated notification channel that deep-links back to the event.
-- **Attendees** — invite people by email in the editor and see the whole list on
-  the event, organizer first, folded behind a line that counts the answers (going /
-  not going / maybe / no reply) and opening to name everybody. Attendees synced down
-  from CalDAV are shown and preserved across unrelated edits; tapping one opens your
-  mail app. Answering an invitation yourself is one tap under **RSVP**. Foscal writes
-  to the calendar and lets the sync adapter deliver both the invitations and your
-  reply — it sends no mail of its own, and cannot stop the account that does. On an
-  event somebody else organized the list is shown read-only and left strictly
-  untouched on save, so editing a meeting you were invited to never sends a
-  scheduling message on your behalf.
-- **Join video call** — a Meet / Zoom / Teams / Webex / Jitsi / Whereby / Nextcloud
-  Talk link in an event's location or notes becomes a one-tap Join action on the
-  event, labelled with the provider it points at.
-- **Real calendar colors** everywhere, with automatic light/dark contrast text.
-- **Search** across events by title, location, or notes; results expand older
-  and newer as you scroll, and recurring series collapse to a single occurrence
-  so they don't flood results.
-- **Home-screen widget** showing your upcoming events with real calendar
-  colors, tap-to-open, and a "+" quick-add button.
-- **Quick add** — type a natural phrase ("Dentist friday 9:30am", "Lunch
-  tomorrow noon", "PTO all-day") and it parses the title, date, and time. With German as the
-  language it reads German too: "Zahnarzt Freitag 9:30", "übermorgen um halb drei",
-  "Urlaub vom 19. bis 23. Okt", "Workshop morgen von 14 bis 16 Uhr".
-- **English and German** — follows the phone's language, or the one picked for Foscal under
-  Settings → System → Languages → App languages on Android 13 and later.
-- **Import & export `.ics`** — export every event on your visible calendars to a
-  standard iCalendar file — choosing which calendars go into it, with each one's
-  event count next to it — or import one into a calendar you pick, or into a new
-  one made without leaving the dialog. Recurrence
-  rules, all-day spans, reminders and multi-line notes are carried across, and so
-  are time zones, written with their daylight-saving rules so a repeating event
-  keeps its wall time in other apps, and so are attendees (`ORGANIZER` / `ATTENDEE` with their `PARTSTAT`), and so
-  are per-occurrence changes to a repeating event: a moved
-  occurrence exports as a `RECURRENCE-ID` override and a deleted one as an
-  `EXDATE`, both of which import back onto the series. Files are chosen through
-  the system document picker, so Foscal needs no storage permission and only
-  ever touches the one file you select.
-- **Offline local calendars** and hand-off to DAVx⁵ for CalDAV sync.
-- **Permission-first onboarding** — calendar access is requested up front and
-  the UI reacts the instant it is granted; no provider access happens before.
-  The final step lets users choose theme, accent color, reminders, and opt-in
-  map picking before entering the main calendar.
-- Material 3, edge-to-edge, light & dark themes. The color scheme defaults to
-  Foscal's own accent system (Cobalt / Violet / Forest / custom); wallpaper-derived
-  dynamic color is available as an opt-in toggle on Android 12+.
+**Settings**
+- Light and dark theme, accent colour or wallpaper colours, 12 or 24 hour clock
+- English and German
 
-## Roadmap
+## Syncing
 
-**Next up**
+Foscal reads and writes Android's calendar storage and leaves CalDAV to
+[DAVx⁵](https://www.davx5.com), which is free on
+[F-Droid](https://f-droid.org/packages/at.bitfire.davdroid). Install DAVx⁵, add your account there,
+and its calendars show up in Foscal. Accounts from other sync apps work the same way.
 
-- Large-text support: checking every screen at the largest font sizes.
-- Landscape, tablet and foldable layouts.
+Invitations and replies are written to the calendar. Your server or account sends the emails.
 
-**Later / future goals**
+## Permissions and network
 
-- A time-zone picker in the editor.
-- Month and next-event widgets.
-- Instrumented tests against the real Calendar Provider.
-- Play Store / F-Droid release: screenshots, store listing.
-
-## Tech stack
-
-- Kotlin 2.x, Jetpack Compose, Material 3
-- Single-activity, multi-module Gradle project
-- Hilt for dependency injection and DataStore for preferences
-- Reads/writes `android.provider.CalendarContract`
-- minSdk 26, targetSdk 36, compileSdk 37
-
-## Project layout
-
-```
-app/                       # :app — MainActivity, navigation, DI glue
-core/
-  core-model/              # domain models (Kotlin/JVM)
-  core-ui/                 # Material 3 theme + shared composables
-  core-data/               # CalendarContract repository + DataStore preferences
-```
+| Permission | Used for |
+| --- | --- |
+| Calendar | Reading and writing events |
+| Notifications, exact alarms, start after reboot | Reminders |
+| Ignore battery optimisation | Reminders on phones that stop background apps, only if you allow it |
+| Location | Centring the map when you pick a place, only if you turn the map on |
+| Internet | OpenStreetMap tiles and address search, only if you turn the map on |
 
 ## Build
 
-Requires JDK 17 and the Android SDK (platform 37.1, build-tools 37.0.0).
+You need JDK 17 and the Android SDK with platform 37.1 and build-tools 37.0.0.
 
 ```bash
-./gradlew :app:assembleDebug
-./gradlew lint
+./gradlew :app:assembleDebug     # build
+./gradlew :app:installDebug      # install on a connected device
+./gradlew :app:lintDebug testDebugUnitTest :core:core-model:test
 ```
 
-Install on a connected device:
+The app is Kotlin and Jetpack Compose, with Hilt and DataStore. The modules:
 
-```bash
-./gradlew :app:installDebug
-```
+| Module | Contents |
+| --- | --- |
+| `app` | Screens, navigation, reminders, widget |
+| `core/core-model` | Events, recurrence, `.ics` and quick add, in plain Kotlin |
+| `core/core-data` | Android calendar storage and settings |
+| `core/core-ui` | Theme, fonts, shared components |
+| `benchmark` | Records the baseline profile |
+
+Bug reports and pull requests are welcome. [AGENTS.md](AGENTS.md) holds the design rules and the
+known traps in the code. Commit subjects follow
+[Conventional Commits](https://www.conventionalcommits.org), because the release notes are built
+from them.
 
 ### Baseline profile
 
@@ -212,17 +138,6 @@ journey never reached the calendar and the profile is not worth committing.
 
 Expect it to take a while — it builds the app twice and runs the journey several times over. The
 journey itself lives in `benchmark/`, which is a test-only module and is never part of the APK.
-
-## Syncing with Nextcloud / ownCloud
-
-Foscal itself is a calendar *client* and intentionally does not ship its
-own CalDAV engine. To sync with a CalDAV server, install
-[DAVx⁵](https://www.davx5.com) (free, FOSS, available on
-[F-Droid](https://f-droid.org/packages/at.bitfire.davdroid)) and add your
-account there. DAVx⁵ will push/pull events into the Android Calendar Provider
-and Foscal will pick them up automatically. The onboarding flow inside
-Foscal will hand off to DAVx⁵ if it is installed, or guide you to install
-it otherwise.
 
 ## License
 
