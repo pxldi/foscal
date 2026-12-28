@@ -25,6 +25,7 @@
     <string name="onboarding_caldav_install">DAVx⁵ installieren</string>
     <string name="onboarding_local_calendar_name">Mein Kalender</string>
     <string name="onboarding_error_create_calendar">Kalender konnte nicht erstellt werden. Erlaube den Kalenderzugriff und versuch es noch einmal.</string>
+    <string name="onboarding_error_open_davx">Keine App auf diesem Telefon kann die Download-Seite öffnen. Hol dir DAVx⁵ von f-droid.org und komm dann zurück.</string>
 
     <string name="onboarding_personalize_title">Personalisieren</string>
     <string name="onboarding_personalize_subtitle">Du kannst das alles später in den Einstellungen ändern.</string>

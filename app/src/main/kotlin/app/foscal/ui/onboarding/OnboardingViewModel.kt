@@ -164,8 +164,14 @@ class OnboardingViewModel @Inject constructor(
         val intent = pm.getLaunchIntentForPackage(DAVX_PACKAGE)
             ?: Intent(Intent.ACTION_VIEW, Uri.parse(FDROID_DAVX_URL))
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
-        return true
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            // DAVx⁵ is missing and so is a browser to fetch it with.
+            _internal.update { it.copy(error = uiText(R.string.onboarding_error_open_davx)) }
+            false
+        }
     }
 
     fun useLocalOnly() {
