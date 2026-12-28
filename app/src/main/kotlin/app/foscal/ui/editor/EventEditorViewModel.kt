@@ -110,7 +110,7 @@ data class EditorUiState(
     val dirty: Boolean = false,
 ) {
     val canSave: Boolean
-        get() = title.isNotBlank() && selectedCalendarId != null && !saving && !calendarReadOnly
+        get() = selectedCalendarId != null && !saving && !calendarReadOnly
 
     /**
      * Whether the guest list on this event is the user's to change.

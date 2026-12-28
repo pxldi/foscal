@@ -517,6 +517,14 @@ class EventEditorViewModelTest {
     }
 
     @Test
+    fun `an event can be saved without a title`() = runTest(dispatcher) {
+        val vm = newEventVm()
+        advanceUntilIdle()
+        assertEquals("", vm.state.value.title)
+        assertTrue(vm.state.value.canSave)
+    }
+
+    @Test
     fun `read-only calendars are not offered and their events cannot be saved`() = runTest(dispatcher) {
         val subscription = calendar.copy(id = 3, displayName = "Holidays", accessLevel = 200)
         repo = FakeCalendarRepository(

@@ -43,8 +43,6 @@ import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -700,17 +698,10 @@ private fun ChipRow(
         Text(title, style = MaterialTheme.typography.bodyLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             options.forEach { (freq, label) ->
-                AssistChip(
+                FilterChip(
+                    selected = selected == freq,
                     onClick = { onSelect(freq) },
                     label = { Text(label) },
-                    colors = if (selected == freq) {
-                        AssistChipDefaults.assistChipColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                    } else {
-                        AssistChipDefaults.assistChipColors()
-                    },
                 )
             }
         }
@@ -751,6 +742,9 @@ private fun ColorRow(
                 )
             }
             CalendarColors.presets.forEachIndexed { index, swatch ->
+                // The calendar's own swatch already offers this colour. One the event really
+                // carries stays, so the selected swatch is always on screen.
+                if (swatch == calendarColor && swatch != selected) return@forEachIndexed
                 EventColorSwatch(
                     colorArgb = swatch,
                     selected = selected == swatch,
