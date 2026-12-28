@@ -197,6 +197,7 @@ fun MonthRoute(
             DayPreviewPanel(
                 date = selectedDate,
                 events = selectedEvents,
+                loaded = state.loaded,
                 onEventClick = onEventClick,
                 modifier = Modifier.weight(1f),
             )
@@ -347,6 +348,7 @@ private fun TitleText(text: String, color: Color, fontWeight: FontWeight) {
 private fun DayPreviewPanel(
     date: LocalDate,
     events: List<Event>,
+    loaded: Boolean,
     onEventClick: (eventId: Long, instanceStartMillis: Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -383,22 +385,26 @@ private fun DayPreviewPanel(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
                         )
-                        Text(
-                            text = if (events.isEmpty()) {
-                                stringResource(R.string.month_no_events)
-                            } else {
-                                pluralStringResource(
-                                    R.plurals.month_event_count,
-                                    events.size,
-                                    events.size,
-                                )
-                            },
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                        )
+                        // Nothing yet while the first read runs: "No events" is not known then.
+                        if (loaded) {
+                            Text(
+                                text = if (events.isEmpty()) {
+                                    stringResource(R.string.month_no_events)
+                                } else {
+                                    pluralStringResource(
+                                        R.plurals.month_event_count,
+                                        events.size,
+                                        events.size,
+                                    )
+                                },
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
+                if (!loaded) return@Column
                 if (events.isEmpty()) {
                     Text(
                         stringResource(R.string.month_empty_day_hint),

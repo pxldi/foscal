@@ -35,6 +35,8 @@ data class MonthUiState(
     val today: LocalDate = LocalDate.now(),
     val firstDayOfWeek: DayOfWeek = Preferences.DEFAULT_FIRST_DAY,
     val showWeekNumbers: Boolean = false,
+    /** False until the first read has come back, so an empty day can be told from a pending one. */
+    val loaded: Boolean = false,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -106,6 +108,7 @@ class MonthViewModel @Inject constructor(
             today = currentDate,
             firstDayOfWeek = grid.first,
             showWeekNumbers = grid.second,
+            loaded = true,
         )
     }.stateIn(
         viewModelScope,
