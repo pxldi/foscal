@@ -160,11 +160,11 @@ recurring event asks this / this and following / all, like an edit. Moving witho
 through the detail screen's overflow (Move…, a day and start time that keep the length) and, on
 the grid, TalkBack's actions on each block (15 minutes or a day either way); both share
 `moveEvent` in `ui/common/MoveEvent.kt` with the drag, scope dialog included. How events are *drawn* — colour
-strength, title size, whether titles wrap — is the "Calendar style" settings page.
+strength, title size, whether titles wrap — is under "Day and week view" in Settings → Appearance.
 Export asks which calendars to write (checkboxes, with each one's event count) and
 import can make the calendar it is about to import into without leaving the dialog.
-The event detail screen carries no app bar: back floats top-left over the header
-gradient, and edit plus an overflow (Duplicate, Delete) float top-right. Duplicate
+The event detail screen carries no app bar: back floats top-left over the
+header, and edit plus an overflow (Duplicate, Delete) float top-right. Duplicate
 goes through `Routes.editorCopy`, whose `copyFrom` argument makes the editor read an
 existing event and then forget where it came from — everything carries across, the
 RRULE verbatim included, except the attendee list, because saving attendees is a
@@ -174,17 +174,29 @@ and what's next.
 
 ## Design system
 
-The visual identity ("the Foscal voice") is derived from the design project
-*Android Calendar App Design* (`Calendar.dc.html`). Keep new UI on-system:
+Plain and flat. The events are the only coloured things on a screen, apart from today's amber disc
+and the accent on controls.
 
-- **Typography** — two variable fonts bundled in `core/core-ui/src/main/res/font`:
-  **Bricolage Grotesque** (display/voice: date numerals, month header, screen
-  titles, event-detail title) and **Hanken Grotesque** (all body/UI). Wired via
-  `core-ui/.../theme/Type.kt` → `FoscalTypography`; display+headline styles
-  are Bricolage, everything else Hanken. Reach for `BricolageFamily` directly
-  only for numerals/headers that need the voice.
-- **Accent** — Cobalt `#4355F4` (`FoscalBlue`) is the default, driving today,
-  selection, buttons and the FAB. Users can switch to **Violet**, **Forest**, or a
+- **Type** — **Sofia Sans** for everything, **Sofia Sans Condensed** (`SofiaSansCondensed`) for event
+  titles in the week and three-day grids, where it fits more of a title into a narrow column. Both
+  are bundled in `core/core-ui/src/main/res/font` and wired in `theme/Type.kt`; the licence is
+  `licenses/sofia-sans-OFL.txt`. Take a style from `MaterialTheme.typography` and leave size and
+  weight alone. Times go in `bodyMedium`, `labelLarge` or `labelSmall`, which have equal-width digits.
+  The widget is drawn in the system font: launchers do not load an app's bundled fonts.
+- **Corners** — `FoscalShapes` has three sizes: 4 dp event blocks, 8 dp controls, 16 dp sheets and
+  dialogs. Read `MaterialTheme.shapes`; do not write a `RoundedCornerShape` in a screen.
+- **Lists are rows, not cards** — no filled card around a list item, no colour stripe on its edge.
+  An event row is time, `ColorMark`, `EventText` (`ui/common/EventListItem.kt`), the same in the
+  agenda, search, the month panel and the widget. Settings are `ActionRow` and `ToggleRow` with
+  20 dp at the sides, also in onboarding.
+- **Nothing decorative** — no gradients, no icon beside every row, no staged waiting screens, no
+  text that fades in. The welcome mark is the one exception.
+- **Wording** — say what the control does. A switch gets no "On"/"Off" line under it, and a button
+  names its action. Parts of a line are joined with " · ".
+- **Today** is `DayNumber`'s amber disc in every view. The Today button is shown only when today is
+  off screen or another day is selected.
+- **Accent** — blue `#4355F4` (`FoscalBlue`, `AccentColor.COBALT`) is the default, driving
+  selection, buttons and the FAB. Users can switch to violet, green (`FOREST`), or a
   custom ARGB color in onboarding or Settings; the choice persists via
   `Preferences.accentColor`, with `Preferences.accentCustomColor` storing the
   custom seed. Fixed per-accent tokens live in `theme/Color.kt` (`AccentTokens`);
@@ -222,8 +234,7 @@ The visual identity ("the Foscal voice") is derived from the design project
 - **Motion that is only decoration checks `rememberReducedMotion()`** (`ui/util/ReducedMotion.kt`)
   and shows its finished state when the user has turned animations off. Compose tweens collapse at
   an animator scale of 0 on their own, but `delay`-paced and infinite transitions do not. Decoration
-  only ever fills a moment that exists anyway (the onboarding waits, the first screen being read)
-  and never gates a control: the welcome button takes a tap while it is still fading in.
+  never delays a control: the welcome button works from the first frame of the intro.
 - **Light/dark branching** — read `LocalIsDarkTheme.current` (provided by `FoscalTheme`),
   never `isSystemInDarkTheme()`. The latter reports only the OS setting, so it disagrees
   with the rest of the UI whenever the user has forced Light or Dark in Settings. The only
@@ -261,7 +272,7 @@ The visual identity ("the Foscal voice") is derived from the design project
   Google's and Outlook's adapters delete the calendar's events from the phone when it goes off, and
   that switch belongs to the account app.
 - **Editing and deleting a calendar** — only ones on the app's own local account, guarded both in
-  the UI (`CalendarRowCard` shows both buttons only when `calendar.isLocal`) and again in
+  the UI (`CalendarSettingsRow` shows both buttons only when `calendar.isLocal`) and again in
   `CalendarRepository.updateLocalCalendar` / `deleteLocalCalendar`. A rename writes `NAME` as well
   as `CALENDAR_DISPLAY_NAME`: they are two different things to the provider, and a local calendar
   has no sync adapter that would object to the identity moving with the label. A calendar that syncs belongs to the account it came

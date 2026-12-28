@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -45,17 +44,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.foscal.R
 import app.foscal.core.model.Event
-import app.foscal.core.ui.theme.BricolageFamily
 import app.foscal.core.ui.theme.amberTextColor
 import app.foscal.core.ui.theme.onTodayDiscColor
 import app.foscal.core.ui.theme.todayDiscColor
+import app.foscal.ui.common.ColorMarkBeside
+import app.foscal.ui.common.DayNumber
+import app.foscal.ui.common.EventText
 import app.foscal.ui.common.NoCalendarsShown
+import app.foscal.ui.common.widestLabel
 import app.foscal.ui.util.displayTitle
 import app.foscal.ui.util.Dates
 import app.foscal.ui.util.LocalUse24HourClock
@@ -63,6 +66,7 @@ import app.foscal.ui.util.currentLocale
 import app.foscal.ui.util.rememberDateFormatter
 import app.foscal.ui.util.timeFormatter
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.util.Locale
@@ -117,7 +121,7 @@ fun AgendaRoute(
                     scrolledContainerColor = MaterialTheme.colorScheme.surface,
                 ),
                 title = {
-                    Text(stringResource(R.string.view_agenda), fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.view_agenda))
                 },
             )
         },
@@ -294,13 +298,11 @@ private fun AgendaMonthHeader(
             Text(
                 text = yearMonth.atDay(1).format(rememberDateFormatter("LLLL yyyy")),
                 style = MaterialTheme.typography.titleMedium,
-                fontFamily = BricolageFamily,
                 fontWeight = FontWeight.Bold,
                 color = if (isCurrentMonth) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }
@@ -312,141 +314,106 @@ private fun AgendaDayRow(
     onEventClick: (eventId: Long, instanceStartMillis: Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        AgendaDateGutter(date = day.date, isToday = day.date == today)
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+    Column(modifier.fillMaxWidth()) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Row(
+            modifier = Modifier.padding(vertical = 8.dp),
+            verticalAlignment = Alignment.Top,
         ) {
-            day.events.forEach { event ->
-                AgendaEventCard(
-                    event = event,
-                    date = day.date,
-                    onClick = { onEventClick(event.id, event.start.toEpochMilli()) },
-                )
+            AgendaDateGutter(date = day.date, isToday = day.date == today)
+            Column(modifier = Modifier.weight(1f)) {
+                val timeWidth = agendaTimeWidth()
+                day.events.forEach { event ->
+                    AgendaEventRow(
+                        event = event,
+                        date = day.date,
+                        timeWidth = timeWidth,
+                        onClick = { onEventClick(event.id, event.start.toEpochMilli()) },
+                    )
+                }
             }
         }
     }
 }
 
-/**
- * Day number over weekday initials. Today is a filled circle rather than a lozenge so it reads as
- * the same marker the month grid uses for the current day.
- */
+/** Day number over the weekday, with today on the disc the month grid uses. */
 @Composable
 private fun AgendaDateGutter(date: LocalDate, isToday: Boolean) {
     Column(
         modifier = Modifier.width(AgendaGutterWidth),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(maxOf(38.dp, with(LocalDensity.current) { 34.sp.toDp() }))
-                .then(
-                    if (isToday) {
-                        Modifier
-                            .clip(CircleShape)
-                            .background(todayDiscColor())
-                    } else {
-                        Modifier
-                    },
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = date.dayOfMonth.toString(),
-                style = MaterialTheme.typography.titleLarge,
-                fontFamily = BricolageFamily,
-                fontWeight = FontWeight.SemiBold,
-                color = if (isToday) onTodayDiscColor()
-                else MaterialTheme.colorScheme.onSurface,
-            )
-        }
+        DayNumber(date.dayOfMonth, isToday, MaterialTheme.typography.titleLarge)
         Text(
             text = date.format(rememberDateFormatter("EEE")),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal,
+            style = MaterialTheme.typography.labelMedium,
             // Amber as text, so the darkened form: the disc colour is 1.5:1 on this surface.
-            color = if (isToday) amberTextColor()
-            else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (isToday) amberTextColor() else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
+/** One width for the whole list, so the titles of every day start on the same line. */
 @Composable
-private fun AgendaEventCard(event: Event, date: LocalDate, onClick: () -> Unit) {
+private fun agendaTimeWidth(): Dp {
+    val format = timeFormatter(LocalUse24HourClock.current, currentLocale())
+    val widestTime = LocalTime.of(22, 0).format(format) + " –"
+    return widestLabel(listOf(stringResource(R.string.view_all_day), widestTime), MaterialTheme.typography.bodyMedium)
+}
+
+@Composable
+private fun AgendaEventRow(event: Event, date: LocalDate, timeWidth: Dp, onClick: () -> Unit) {
+    val (start, end) = agendaTimes(event, date)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(start = 8.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(width = 4.dp, height = 32.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(Color(event.color)),
-        )
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        val lineHeight = MaterialTheme.typography.bodyLarge.lineHeight
+        Column(Modifier.width(timeWidth)) {
             Text(
-                event.displayTitle(),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
+                start,
+                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = lineHeight),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
-            val subtitle = buildEventSubtitle(event, date, LocalUse24HourClock.current, currentLocale())
-            if (subtitle.isNotBlank()) {
+            if (end != null) {
                 Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    end,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }
+        ColorMarkBeside(event.color, MaterialTheme.typography.bodyLarge)
+        EventText(event.displayTitle(), event.location, Modifier.weight(1f))
     }
 }
 
+/**
+ * The start and end [event] has on [date]. An event that runs over midnight shows only the time that
+ * falls on this day, "22:00 –" on the first and "– 02:00" on the last: both times on both days read
+ * as an event that ends before it starts.
+ */
 @Composable
-private fun buildEventSubtitle(
-    event: Event,
-    date: LocalDate,
-    is24Hour: Boolean,
-    locale: Locale,
-): String {
-    val parts = mutableListOf<String>()
-    if (event.allDay) {
-        parts += stringResource(R.string.view_all_day)
-    } else {
-        val zone = ZoneId.systemDefault()
-        val fmt = timeFormatter(is24Hour, locale)
-        val startT = Dates.instantToLocal(event.start).toLocalTime().format(fmt)
-        val endT = Dates.instantToLocal(event.end).toLocalTime().format(fmt)
-        // Use the model's inclusive last day so an event ending exactly at midnight is treated as
-        // single-day (matching the days it actually appears on), not a phantom overnight span.
-        val firstDay = event.startLocalDate(zone)
-        val lastDay = event.lastLocalDate(zone)
-        parts += when {
-            firstDay == lastDay -> "$startT – $endT"
-            // Genuine multi-day timed event: show only the portion that belongs to this day so
-            // the times aren't misread as a single-day span (e.g. a bare "22:00 – 03:00").
-            date == firstDay -> stringResource(R.string.agenda_overnight, startT)
-            date == lastDay -> stringResource(R.string.agenda_until, endT)
-            else -> stringResource(R.string.view_all_day)
-        }
+private fun agendaTimes(event: Event, date: LocalDate): Pair<String, String?> {
+    val allDay = stringResource(R.string.view_all_day)
+    if (event.allDay) return allDay to null
+    val zone = ZoneId.systemDefault()
+    val format = timeFormatter(LocalUse24HourClock.current, currentLocale())
+    val start = Dates.instantToLocal(event.start).toLocalTime().format(format)
+    val end = Dates.instantToLocal(event.end).toLocalTime().format(format)
+    // The model's inclusive last day, so an event ending exactly at midnight counts as one day.
+    val firstDay = event.startLocalDate(zone)
+    val lastDay = event.lastLocalDate(zone)
+    return when {
+        firstDay == lastDay -> start to end
+        date == firstDay -> "$start –" to null
+        date == lastDay -> "– $end" to null
+        else -> allDay to null
     }
-    if (!event.location.isNullOrBlank()) parts += event.location!!
-    return parts.joinToString(" • ")
 }

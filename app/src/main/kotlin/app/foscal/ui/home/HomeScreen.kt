@@ -18,11 +18,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.BottomAppBar
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -30,8 +30,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,7 +57,6 @@ import app.foscal.ui.agenda.AgendaRoute
 import app.foscal.ui.agenda.AgendaViewModel
 import app.foscal.ui.calendars.CalendarsViewModel
 import app.foscal.ui.calendars.ImportIcsDialog
-import app.foscal.ui.common.TodayPill
 import app.foscal.ui.feedback.FeedbackSnackbarHost
 import app.foscal.ui.month.MonthRoute
 import app.foscal.ui.month.MonthViewModel
@@ -149,6 +150,22 @@ fun HomeRoute(
         }
     }
 
+    // Today is offered only when it would change something.
+    val agendaShowsToday by remember {
+        derivedStateOf {
+            agendaListState.layoutInfo.visibleItemsInfo.any { item ->
+                item.offset + item.size > agendaHeaderHeight && item.index == agendaState.todayIndex
+            }
+        }
+    }
+    val awayFromToday = when (current) {
+        CalendarView.Month ->
+            monthState.visibleMonth != YearMonth.from(monthState.today) ||
+                (monthState.selectedDate ?: monthState.today) != monthState.today
+        CalendarView.Agenda -> agendaState.todayIndex >= 0 && !agendaShowsToday
+        else -> timelineState.days.none { it.date == timelineState.today }
+    }
+
     if (importIcsUri != null) {
         ImportIcsDialog(
             calendars = calendarsState.items.map { it.calendar },
@@ -199,32 +216,32 @@ fun HomeRoute(
             BottomAppBar(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 actions = {
-                    Spacer(Modifier.width(8.dp))
                     ViewSwitcher(view = current, onClick = { sheetOpen = true })
-                    Spacer(Modifier.width(4.dp))
-                    TodayPill(
-                        onClick = {
-                            when (current) {
-                                CalendarView.Month -> monthViewModel.goToMonth(YearMonth.now())
-                                // The agenda has no page to jump to, so Today means moving the
-                                // list to it. Snapped, not animated: `animateScrollToItem` cannot
-                                // know how tall the rows between here and there are, so over a
-                                // long distance it travels a guessed amount, discovers where the
-                                // target actually is, and animates again — two visible movements
-                                // for one tap. Every other view's Today lands in one step; this
-                                // one now does too.
-                                CalendarView.Agenda -> scope.launch {
-                                    val index = agendaState.todayIndex
-                                    if (index >= 0) {
-                                        agendaListState.scrollToItem(index, -agendaHeaderHeight)
-                                    }
-                                }
-                                else -> timelineViewModel.goToToday()
-                            }
-                        },
-                    )
                     IconButton(onClick = onOpenSearch) {
                         Icon(Icons.Outlined.Search, stringResource(R.string.home_search))
+                    }
+                    if (awayFromToday) {
+                        TextButton(
+                            onClick = {
+                                when (current) {
+                                    CalendarView.Month -> monthViewModel.goToMonth(YearMonth.now())
+                                    // The agenda has no page to jump to, so Today means moving the
+                                    // list to it. Snapped, not animated: `animateScrollToItem` cannot
+                                    // know how tall the rows between here and there are, so over a
+                                    // long distance it travels a guessed amount, discovers where the
+                                    // target actually is, and animates again — two visible movements
+                                    // for one tap. Every other view's Today lands in one step; this
+                                    // one now does too.
+                                    CalendarView.Agenda -> scope.launch {
+                                        val index = agendaState.todayIndex
+                                        if (index >= 0) {
+                                            agendaListState.scrollToItem(index, -agendaHeaderHeight)
+                                        }
+                                    }
+                                    else -> timelineViewModel.goToToday()
+                                }
+                            },
+                        ) { Text(stringResource(R.string.view_today), maxLines = 1, softWrap = false) }
                     }
                 },
                 floatingActionButton = {
@@ -333,34 +350,19 @@ fun HomeRoute(
     }
 }
 
-/**
- * The button that opens the sheet, wearing the view it is currently on.
- *
- * A hamburger tells you nothing about where you are. This shows the layout you are looking at, so
- * the control doubles as a status readout and you rarely have to open it just to check.
- */
+/** Opens the sheet, and names the view that is on screen. */
 @Composable
 private fun ViewSwitcher(view: CalendarView, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
+    TextButton(
+        onClick = onClick,
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
     ) {
         ViewGlyph(
             view = view,
-            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(20.dp),
         )
-        Text(
-            stringResource(view.labelRes),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            maxLines = 1,
-        )
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(view.labelRes), maxLines = 1)
     }
 }

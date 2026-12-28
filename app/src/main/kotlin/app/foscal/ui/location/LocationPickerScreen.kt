@@ -152,8 +152,6 @@ fun LocationPickerRoute(
                 title = {
                     Text(
                         stringResource(R.string.location_pick_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
                     )
                 },
                 navigationIcon = {

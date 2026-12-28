@@ -1,57 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Onboarding: welcome step. -->
-    <string name="onboarding_tagline">A Material Design 3 open source calendar</string>
-    <string name="onboarding_point_private">No account, no network, no tracking.</string>
-    <string name="onboarding_point_sync">Syncs with Nextcloud, ownCloud and any CalDAV server through DAVx⁵.</string>
-    <string name="onboarding_point_views">Day, week, month and agenda views.</string>
-    <string name="onboarding_get_started">Get started</string>
+    <string name="onboarding_tagline">A calendar for Android, free and open source.</string>
+    <string name="onboarding_intro">Foscal shows the calendars that are already on this phone, including those that DAVx⁵ or your Google account keeps in sync. There is no Foscal account and no tracking.</string>
+    <string name="onboarding_permission_next">Android will ask you for access to your calendar next.</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_new_calendar_title">A new calendar</string>
+    <string name="onboarding_new_calendar_subtitle">Stored only on this phone.</string>
+    <string name="onboarding_reminders_allow">Allow reminders</string>
+    <string name="onboarding_reminders_allowed">Reminders are allowed</string>
 
-    <!-- Onboarding: the short waits between steps. -->
-    <string name="onboarding_checking_phone">Checking what\'s on this phone…</string>
-    <string name="onboarding_setting_up_calendar">Setting your calendar up…</string>
+    <!-- Onboarding: shown while a step is being saved. -->
     <string name="onboarding_setting_up">Setting up…</string>
 
     <!-- Onboarding: choosing where events live. -->
-    <string name="onboarding_calendars_title">Your calendars</string>
-    <string name="onboarding_calendars_subtitle">Pick a starting point. You can change this later.</string>
-    <string name="onboarding_start_fresh_title">Start fresh</string>
-    <string name="onboarding_start_fresh_subtitle">A new calendar on this phone.</string>
-    <string name="onboarding_start_fresh_button">Create calendar</string>
-    <string name="onboarding_use_existing_title">Use what\'s already here</string>
-    <string name="onboarding_use_existing_subtitle">The ones your phone already has.</string>
-    <string name="onboarding_use_existing_button">Continue</string>
-    <string name="onboarding_caldav_title">Sync with CalDAV</string>
-    <string name="onboarding_caldav_subtitle_installed">Nextcloud, ownCloud and the rest, through DAVx⁵.</string>
-    <string name="onboarding_caldav_subtitle_missing">Needs DAVx⁵, free on F-Droid.</string>
-    <string name="onboarding_caldav_open">Open DAVx⁵</string>
-    <string name="onboarding_caldav_install">Install DAVx⁵</string>
-    <!-- The name given to the calendar "Start fresh" creates. The user can rename it later. -->
+    <string name="onboarding_calendars_title">Which calendar do you want to use?</string>
+    <string name="onboarding_calendars_subtitle">You can add the others later.</string>
+    <string name="onboarding_use_existing_title">The calendars on this phone</string>
+    <string name="onboarding_use_existing_subtitle">From Google or any other account you are signed in to.</string>
+    <string name="onboarding_caldav_subtitle_installed">Nextcloud, ownCloud and others. Opens DAVx⁵, where you add the account.</string>
+    <string name="onboarding_caldav_subtitle_missing">Nextcloud, ownCloud and others. You need DAVx⁵ for this, free on F-Droid.</string>
+    <string name="onboarding_caldav_open">A CalDAV server</string>
+    <string name="onboarding_caldav_install">A CalDAV server</string>
+    <!-- The name of the calendar that "A new calendar" creates. The user can rename it later. -->
     <string name="onboarding_local_calendar_name">My calendar</string>
     <string name="onboarding_error_create_calendar">Couldn\'t create a calendar. Please grant calendar access and try again.</string>
     <string name="onboarding_error_open_davx">Nothing on this phone can open the download page. Get DAVx⁵ from f-droid.org and come back.</string>
 
     <!-- Onboarding: last step, preferences. -->
-    <string name="onboarding_personalize_title">Make it yours</string>
+    <string name="onboarding_personalize_title">A few settings</string>
     <string name="onboarding_personalize_subtitle">You can change these settings later.</string>
-    <string name="onboarding_theme_title">Theme</string>
-    <string name="onboarding_theme_system">System</string>
-    <string name="onboarding_theme_light">Light</string>
-    <string name="onboarding_theme_dark">Dark</string>
-    <string name="onboarding_accent_title">Accent colour</string>
-    <string name="onboarding_reminders_title">Reminders</string>
-    <string name="onboarding_reminders_subtitle">A heads-up before your events.</string>
-    <string name="onboarding_notifications_off_title">Notifications are off</string>
-    <string name="onboarding_notifications_off_subtitle">Android will not ask again. Allow notifications for Foscal in settings to get reminders.</string>
-    <string name="onboarding_notifications_off_button">Open notification settings</string>
-    <string name="onboarding_battery_title">Reminders may arrive late</string>
-    <string name="onboarding_battery_subtitle">Battery saver holds them back until the phone wakes. Set Foscal to unrestricted to fix it.</string>
-    <string name="onboarding_battery_button">Open battery settings</string>
+    <string name="onboarding_reminders_subtitle">Foscal notifies you before an event starts.</string>
+    <string name="onboarding_notifications_off_subtitle">Notifications are off for Foscal and Android will not ask again. This opens the settings.</string>
+    <string name="onboarding_battery_subtitle">Battery optimization can delay reminders. Set Foscal to unrestricted to avoid that.</string>
+    <string name="onboarding_battery_button">Let Foscal run in the background</string>
     <!-- Toast when the phone has no screen for the battery exemption. -->
     <string name="onboarding_no_battery_settings">This phone has no battery settings screen</string>
     <string name="onboarding_maps_title">Pick locations on a map</string>
     <string name="onboarding_maps_subtitle">Tap a place instead of typing it. Your search goes to OpenStreetMap.</string>
-    <string name="onboarding_done">Start using Foscal</string>
+    <string name="onboarding_done">Open calendar</string>
 
     <!-- Calendar permission, shown by onboarding and by the gate in front of every screen. -->
     <string name="permission_calendar_rationale">Foscal needs calendar access to show your events.</string>
@@ -92,13 +79,13 @@
     <string name="health_no_calendar_detail">Foscal can\'t read your events, so there\'s nothing to remind you about.</string>
     <string name="health_no_calendar_fix">Grant access</string>
     <string name="health_notifications_off_title">Notifications are off</string>
-    <string name="health_notifications_off_detail">Alarms still fire, but Android throws the notification away.</string>
+    <string name="health_notifications_off_detail">Android discards every reminder Foscal sends.</string>
     <string name="health_notifications_off_fix">Open notifications</string>
     <string name="health_background_blocked_title">Background use is blocked</string>
     <string name="health_background_blocked_detail">Foscal can\'t re-read your calendar, so reminders run out within a week.</string>
     <string name="health_app_settings_fix">App settings</string>
     <string name="health_restricted_title">Android has restricted Foscal</string>
-    <string name="health_restricted_detail">Background work runs about once a day here. Opening Foscal now and then, or turning off battery optimization, gets it out.</string>
+    <string name="health_restricted_detail">Background work runs about once a day. Open Foscal now and then, or turn off battery optimization, to lift this.</string>
     <string name="health_battery_settings_fix">Battery settings</string>
     <string name="health_exact_alarms_title">Exact alarms are off</string>
     <string name="health_exact_alarms_detail">Reminders still work, but Android may deliver them minutes or hours late.</string>
@@ -112,7 +99,7 @@
     <string name="health_vendor_fix">Device settings</string>
     <string name="health_read_failed_title">The last calendar read failed</string>
     <string name="health_read_failed_detail">Your existing reminders were left alone. Foscal will retry on its own.</string>
-    <string name="health_resync_fix">Resync now</string>
+    <string name="health_resync_fix">Set up again</string>
     <string name="health_never_synced_title">Reminders have never been set up</string>
     <string name="health_never_synced_detail">No sync has finished on this phone yet.</string>
     <string name="health_stale_title">Reminders are out of date</string>

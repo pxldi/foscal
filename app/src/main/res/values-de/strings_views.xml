@@ -23,21 +23,19 @@
         <item quantity="one">%d Termin</item>
         <item quantity="other">%d Termine</item>
     </plurals>
-    <string name="month_empty_day_hint">Tippe auf +, um an diesem Tag etwas einzutragen.</string>
+    <string name="month_empty_day_hint">Tippe auf +, um einen Termin einzutragen.</string>
 
     <string name="week_previous">Vorheriger Zeitraum</string>
     <string name="week_next">Nächster Zeitraum</string>
 
     <string name="agenda_no_events">Keine Termine.</string>
     <string name="agenda_empty_hint">Tippe auf +, um einen einzutragen.</string>
-    <string name="agenda_overnight">%1$s → über Nacht</string>
-    <string name="agenda_until">Bis %1$s</string>
 
     <string name="search_hint">Termine suchen</string>
     <string name="search_clear">Suche leeren</string>
     <string name="search_empty_hint">Suche nach Titel, Ort oder Notizen.</string>
     <string name="search_no_results">Keine passenden Termine.</string>
-    <string name="search_all_day_on">Ganztägig · %1$s</string>
+    <string name="search_all_day_on">%1$s, ganztägig</string>
 
     <string name="location_pick_title">Ort wählen</string>
     <string name="location_search_hint">Ort oder Adresse suchen</string>

@@ -2,70 +2,60 @@ package app.foscal.core.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import app.foscal.core.ui.R
 
-// Both faces ship as variable fonts, so each weight is a variation instance of the same file
-// rather than a separate resource. FontVariation applies on API 26+, which matches our minSdk.
+// Variable fonts, so each weight is a setting of the same file.
 @OptIn(ExperimentalTextApi::class)
-private fun bricolage(weight: FontWeight) = Font(
-    resId = R.font.bricolage_grotesque_variable,
-    weight = weight,
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
+private fun variableFamily(resId: Int) = FontFamily(
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { weight ->
+        Font(
+            resId = resId,
+            weight = weight,
+            variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
+        )
+    },
 )
 
-@OptIn(ExperimentalTextApi::class)
-private fun hanken(weight: FontWeight) = Font(
-    resId = R.font.hanken_grotesque_variable,
-    weight = weight,
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
-)
+/** The app's typeface, for everything but the narrow columns below. */
+val SofiaSans = variableFamily(R.font.sofia_sans)
 
-/**
- * Bricolage Grotesque — the characterful display face. Used sparingly for the app's "voice":
- * date numerals, the month header, screen titles, and the event-detail title.
- */
-val BricolageFamily = FontFamily(
-    bricolage(FontWeight.Normal),
-    bricolage(FontWeight.Medium),
-    bricolage(FontWeight.SemiBold),
-    bricolage(FontWeight.Bold),
-    bricolage(FontWeight.ExtraBold),
-)
+/** For event titles in columns too narrow for [SofiaSans]: the week and three-day grids. */
+val SofiaSansCondensed = variableFamily(R.font.sofia_sans_condensed)
 
-/** Hanken Grotesque — the workhorse UI/body face. */
-val HankenFamily = FontFamily(
-    hanken(FontWeight.Normal),
-    hanken(FontWeight.Medium),
-    hanken(FontWeight.SemiBold),
-    hanken(FontWeight.Bold),
-    hanken(FontWeight.ExtraBold),
-)
+/** Digits of equal width, for the styles that times are set in, so they line up under each other. */
+private const val TabularDigits = "tnum"
 
-/**
- * Display + headline styles carry the Bricolage voice; title/body/label default to Hanken.
- * Individual composables opt into [BricolageFamily] where a numeral or title should stand out.
- */
+// Material's letter spacing is tuned for Roboto and sets this face too loose.
+private fun TextStyle.sofia(weight: FontWeight? = fontWeight) =
+    copy(fontFamily = SofiaSans, fontWeight = weight, letterSpacing = 0.sp)
+
+private fun TextStyle.sofiaLarge() =
+    copy(fontFamily = SofiaSans, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em)
+
 val FoscalTypography: Typography = Typography().run {
     copy(
-        displayLarge = displayLarge.copy(fontFamily = BricolageFamily, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em),
-        displayMedium = displayMedium.copy(fontFamily = BricolageFamily, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em),
-        displaySmall = displaySmall.copy(fontFamily = BricolageFamily, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em),
-        headlineLarge = headlineLarge.copy(fontFamily = BricolageFamily, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em),
-        headlineMedium = headlineMedium.copy(fontFamily = BricolageFamily, fontWeight = FontWeight.Bold),
-        headlineSmall = headlineSmall.copy(fontFamily = BricolageFamily, fontWeight = FontWeight.Bold),
-        titleLarge = titleLarge.copy(fontFamily = HankenFamily, fontWeight = FontWeight.Bold),
-        titleMedium = titleMedium.copy(fontFamily = HankenFamily),
-        titleSmall = titleSmall.copy(fontFamily = HankenFamily),
-        bodyLarge = bodyLarge.copy(fontFamily = HankenFamily),
-        bodyMedium = bodyMedium.copy(fontFamily = HankenFamily),
-        bodySmall = bodySmall.copy(fontFamily = HankenFamily),
-        labelLarge = labelLarge.copy(fontFamily = HankenFamily, fontWeight = FontWeight.SemiBold),
-        labelMedium = labelMedium.copy(fontFamily = HankenFamily, fontWeight = FontWeight.SemiBold),
-        labelSmall = labelSmall.copy(fontFamily = HankenFamily, fontWeight = FontWeight.SemiBold),
+        displayLarge = displayLarge.sofiaLarge(),
+        displayMedium = displayMedium.sofiaLarge(),
+        displaySmall = displaySmall.sofiaLarge(),
+        headlineLarge = headlineLarge.sofiaLarge(),
+        headlineMedium = headlineMedium.sofiaLarge(),
+        headlineSmall = headlineSmall.sofiaLarge(),
+        titleLarge = titleLarge.sofiaLarge(),
+        titleMedium = titleMedium.sofia(FontWeight.SemiBold),
+        titleSmall = titleSmall.sofia(FontWeight.SemiBold),
+        // One step up from Material's sizes: this face is drawn smaller than Roboto.
+        bodyLarge = bodyLarge.sofia().copy(fontSize = 17.sp),
+        bodyMedium = bodyMedium.sofia().copy(fontSize = 15.sp, fontFeatureSettings = TabularDigits),
+        bodySmall = bodySmall.sofia().copy(fontSize = 13.sp, lineHeight = 17.sp),
+        labelLarge = labelLarge.sofia(FontWeight.SemiBold).copy(fontSize = 15.sp, fontFeatureSettings = TabularDigits),
+        labelMedium = labelMedium.sofia(FontWeight.SemiBold).copy(fontSize = 13.sp),
+        labelSmall = labelSmall.sofia(FontWeight.SemiBold).copy(fontSize = 12.sp, fontFeatureSettings = TabularDigits),
     )
 }

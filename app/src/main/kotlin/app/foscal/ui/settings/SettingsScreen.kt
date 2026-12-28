@@ -1,5 +1,10 @@
 package app.foscal.ui.settings
 
+import android.content.Context
+import android.content.Intent
+import androidx.core.net.toUri
+import androidx.compose.ui.platform.LocalContext
+import app.foscal.ui.common.ColorMark
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.ManagedActivityResultLauncher
@@ -28,7 +33,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -133,8 +137,6 @@ fun SettingsScreen(
                 title = {
                     Text(
                         stringResource(section?.title ?: R.string.settings_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -157,7 +159,6 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(padding),
             contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (section) {
                 null -> settingsIndex(onOpenSection)
@@ -215,7 +216,6 @@ fun SettingsScreen(
                         },
                         onCreatedConsumed = { viewModel.consumeCreatedCalendar() },
                         onDismissMessage = { viewModel.dismissTransferMessage() },
-                        modifier = Modifier.padding(horizontal = 12.dp),
                     )
                 }
                 SettingsSection.About -> item { AboutSection() }
@@ -303,12 +303,9 @@ private fun LazyListScope.appearanceSection(
         item {
             ToggleRow(
                 title = stringResource(R.string.settings_wallpaper_colours),
-                subtitle = stringResource(
-                    if (state.dynamicColor) R.string.settings_on else R.string.settings_off,
-                ),
+                subtitle = null,
                 checked = state.dynamicColor,
                 onToggle = { viewModel.setDynamicColor(it) },
-                modifier = Modifier.padding(horizontal = 12.dp),
             )
         }
     }
@@ -321,7 +318,7 @@ private fun LazyListScope.appearanceSection(
                 customColor = state.accentCustomColor,
                 onSelectPreset = { viewModel.setAccentColor(it) },
                 onPickCustom = { viewModel.setCustomAccentColor(it) },
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
             )
         }
     }
@@ -329,7 +326,7 @@ private fun LazyListScope.appearanceSection(
         ThemeModePicker(
             selected = state.themeMode,
             onSelect = { viewModel.setThemeMode(it) },
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
         )
     }
 }
@@ -352,7 +349,7 @@ private fun LazyListScope.calendarsSection(
         )
     }
     items(state.items, key = { it.calendar.id }) { row ->
-        CalendarRowCard(
+        CalendarSettingsRow(
             row = row,
             globalReminderMinutes = state.defaultReminderMinutes,
             expanded = expandedCalendarId == row.calendar.id,
@@ -369,17 +366,13 @@ private fun LazyListScope.calendarsSection(
                         viewModel.setCalendarReminder(row.calendar.id, selection.value)
                 }
             },
-            modifier = Modifier.padding(horizontal = 12.dp),
         )
     }
     item {
         ActionRow(
             title = stringResource(R.string.settings_add_calendar),
             subtitle = stringResource(R.string.settings_kept_on_phone),
-            icon = Icons.Outlined.Add,
-            enabled = true,
             onClick = onAddCalendar,
-            modifier = Modifier.padding(horizontal = 12.dp),
         )
     }
     // Here rather than only inside the dialogs: both of them close before the write comes back, so
@@ -410,7 +403,6 @@ private fun LazyListScope.calendarsSection(
             UnsyncedCalendarRow(
                 calendar = calendar,
                 onSync = { viewModel.syncCalendar(calendar) },
-                modifier = Modifier.padding(horizontal = 12.dp),
             )
         }
     }
@@ -427,38 +419,30 @@ private fun UnsyncedCalendarRow(
     onSync: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ColorMark(calendar.color)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            ColorDot(calendar.color)
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    calendar.displayName,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(
-                    accountLabel(calendar),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            TextButton(onClick = onSync) { Text(stringResource(R.string.settings_sync)) }
+            Text(
+                calendar.displayName,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                accountLabel(calendar),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
+        TextButton(onClick = onSync) { Text(stringResource(R.string.settings_sync)) }
     }
 }
 
@@ -468,12 +452,12 @@ private fun LazyListScope.remindersSection(
 ) {
     item {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 stringResource(R.string.settings_default_reminder),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
             )
             ReminderChips(
                 selection = state.defaultReminderMinutes
@@ -489,44 +473,66 @@ private fun LazyListScope.remindersSection(
             )
         }
     }
-    item { ReminderDiagnosticsCard(modifier = Modifier.padding(horizontal = 12.dp)) }
+    item { ReminderDiagnosticsCard() }
 }
 
 @Composable
 private fun AboutSection() {
-    Column(
-        modifier = Modifier.padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        // The mark, at the size a launcher icon actually is. About is the one page in the app
-        // that is about the app rather than about the calendar, and a version number on its own
-        // reads like a diagnostic.
-        Image(
-            painter = painterResource(R.drawable.ic_foscal_badge),
-            contentDescription = null,
-            modifier = Modifier
-                .padding(bottom = 6.dp)
-                .size(64.dp),
-        )
-        Text(
-            stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME),
-            style = MaterialTheme.typography.bodyLarge,
-        )
+    val context = LocalContext.current
+    Column {
+        Row(
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ic_foscal_badge),
+                contentDescription = null,
+                modifier = Modifier.size(56.dp),
+            )
+            Text(
+                stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.titleLarge,
+            )
+        }
         Text(
             stringResource(R.string.settings_about_sync),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        )
+        ActionRow(
+            title = stringResource(R.string.settings_about_changes),
+            subtitle = null,
+            onClick = { openPage(context, "$RepositoryUrl/releases") },
+        )
+        ActionRow(
+            title = stringResource(R.string.settings_about_source),
+            subtitle = RepositoryUrl.removePrefix("https://"),
+            onClick = { openPage(context, RepositoryUrl) },
+        )
+        ActionRow(
+            title = stringResource(R.string.settings_about_licence),
+            subtitle = stringResource(R.string.settings_about_licence_name),
+            onClick = { openPage(context, "$RepositoryUrl/blob/main/LICENSE") },
         )
     }
 }
 
+private const val RepositoryUrl = "https://github.com/pxldi/foscal"
+
+/** Does nothing on a phone without a browser. The address is on screen, so it can still be typed. */
+private fun openPage(context: Context, url: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
+}
+
 @Composable
-private fun SectionHeader(text: String) {
+internal fun SectionHeader(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp),
     )
 }
 
@@ -537,7 +543,7 @@ private fun SectionHeader(text: String) {
  * both expands and toggles has no way to be tapped for one without doing the other.
  */
 @Composable
-private fun CalendarRowCard(
+private fun CalendarSettingsRow(
     row: CalendarRow,
     globalReminderMinutes: Int?,
     expanded: Boolean,
@@ -561,130 +567,121 @@ private fun CalendarRowCard(
                 ?: stringResource(R.string.settings_no_reminder),
         )
     }
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-    ) {
-        Column {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onExpand)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onExpand)
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            ColorMark(calendar.color)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                ColorDot(calendar.color)
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        calendar.displayName,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Text(
-                        subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Icon(
-                    if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                    contentDescription = stringResource(
-                        if (expanded) R.string.settings_collapse else R.string.settings_expand,
-                    ),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                Text(
+                    calendar.displayName,
+                    style = MaterialTheme.typography.bodyLarge,
                 )
-                Switch(checked = !row.isHidden, onCheckedChange = { onToggleHidden() })
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            AnimatedVisibility(visible = expanded) {
-                Column(
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+            Icon(
+                if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                contentDescription = stringResource(
+                    if (expanded) R.string.settings_collapse else R.string.settings_expand,
+                ),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Switch(checked = !row.isHidden, onCheckedChange = { onToggleHidden() })
+        }
+        AnimatedVisibility(visible = expanded) {
+            Column(
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                HorizontalDivider()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !row.isHidden, onClick = onToggleHiddenInMonth)
+                        .padding(top = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    HorizontalDivider()
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(enabled = !row.isHidden, onClick = onToggleHiddenInMonth)
-                            .padding(top = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                stringResource(R.string.settings_show_in_month),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                            Text(
-                                stringResource(R.string.settings_show_in_month_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Switch(
-                            checked = !row.isHiddenInMonth,
-                            onCheckedChange = { onToggleHiddenInMonth() },
-                            // A calendar switched off everywhere is not in Month either, and a
-                            // live switch here would claim otherwise.
-                            enabled = !row.isHidden,
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.settings_show_in_month),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            stringResource(R.string.settings_show_in_month_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    HorizontalDivider()
-                    Text(
-                        stringResource(R.string.settings_calendar_reminder),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(top = 6.dp),
+                    Switch(
+                        checked = !row.isHiddenInMonth,
+                        onCheckedChange = { onToggleHiddenInMonth() },
+                        // A calendar switched off everywhere is not in Month either, and a
+                        // live switch here would claim otherwise.
+                        enabled = !row.isHidden,
                     )
-                    ReminderChips(
-                        selection = when {
-                            row.usesGlobalReminder -> ReminderSelection.Global
-                            row.reminderOverride == null -> ReminderSelection.None
-                            else -> ReminderSelection.Minutes(row.reminderOverride)
-                        },
-                        globalLabel = globalReminderMinutes
-                            ?.let {
-                                stringResource(
-                                    R.string.settings_reminder_default,
-                                    reminderLabel(it).asString(),
-                                )
-                            }
-                            ?: stringResource(R.string.settings_reminder_default_none),
-                        onSelect = onSelectReminder,
-                    )
-                    // Only for calendars kept on this phone. One that syncs belongs to the account
-                    // it came from, and removing it here would either be undone by the next sync
-                    // or pushed to the server as the user deleting it on all their devices.
-                    if (calendar.isLocal) {
-                        HorizontalDivider(Modifier.padding(top = 6.dp))
-                        TextButton(onClick = onEdit) {
-                            Icon(
-                                Icons.Outlined.Edit,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
+                }
+                HorizontalDivider()
+                Text(
+                    stringResource(R.string.settings_calendar_reminder),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+                ReminderChips(
+                    selection = when {
+                        row.usesGlobalReminder -> ReminderSelection.Global
+                        row.reminderOverride == null -> ReminderSelection.None
+                        else -> ReminderSelection.Minutes(row.reminderOverride)
+                    },
+                    globalLabel = globalReminderMinutes
+                        ?.let {
+                            stringResource(
+                                R.string.settings_reminder_default,
+                                reminderLabel(it).asString(),
                             )
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.settings_calendar_rename))
                         }
-                        TextButton(
-                            onClick = onDelete,
-                            colors = ButtonDefaults.textButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error,
-                            ),
-                        ) {
-                            Icon(
-                                Icons.Outlined.DeleteOutline,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.settings_calendar_remove))
-                        }
+                        ?: stringResource(R.string.settings_reminder_default_none),
+                    onSelect = onSelectReminder,
+                )
+                // Only for calendars kept on this phone. One that syncs belongs to the account
+                // it came from, and removing it here would either be undone by the next sync
+                // or pushed to the server as the user deleting it on all their devices.
+                if (calendar.isLocal) {
+                    HorizontalDivider(Modifier.padding(top = 6.dp))
+                    TextButton(onClick = onEdit) {
+                        Icon(
+                            Icons.Outlined.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.settings_calendar_rename))
+                    }
+                    TextButton(
+                        onClick = onDelete,
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error,
+                        ),
+                    ) {
+                        Icon(
+                            Icons.Outlined.DeleteOutline,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.settings_calendar_remove))
                     }
                 }
             }
@@ -692,25 +689,10 @@ private fun CalendarRowCard(
     }
 }
 
+/** Where a calendar lives. The account type is an Android package-style id, so it is not shown. */
 @Composable
-private fun accountLabel(calendar: Calendar): String {
-    val type = if (calendar.isLocal) {
-        stringResource(R.string.settings_account_local)
-    } else {
-        calendar.accountType
-    }
-    return stringResource(R.string.settings_joined, calendar.accountName, type)
-}
-
-@Composable
-internal fun ColorDot(colorArgb: Int) {
-    Box(
-        modifier = Modifier
-            .size(18.dp)
-            .clip(CircleShape)
-            .background(Color(colorArgb)),
-    )
-}
+private fun accountLabel(calendar: Calendar): String =
+    if (calendar.isLocal) stringResource(R.string.settings_kept_on_phone) else calendar.accountName
 
 /**
  * Asks before a calendar and everything on it goes.
@@ -860,7 +842,7 @@ private fun ColorSwatch(colorArgb: Int, name: String, selected: Boolean, onClick
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ThemeModePicker(
+internal fun ThemeModePicker(
     selected: ThemeMode,
     onSelect: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier,
@@ -873,14 +855,14 @@ private fun ThemeModePicker(
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.settings_theme),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyLarge,
         )
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             options.forEachIndexed { index, (mode, label) ->
                 SegmentedButton(
                     selected = mode == selected,
                     onClick = { onSelect(mode) },
-                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                    shape = SegmentedButtonDefaults.itemShape(index, options.size, MaterialTheme.shapes.small),
                 ) {
                     Text(label)
                 }
@@ -954,11 +936,10 @@ private fun ImportExportSection(
 
     val exportName = remember { IcsTransfer.defaultExportName() }
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = modifier) {
         ActionRow(
             title = stringResource(R.string.settings_export_title),
             subtitle = stringResource(R.string.settings_export_subtitle),
-            icon = Icons.Outlined.FileUpload,
             enabled = !transfer.busy && calendars.isNotEmpty(),
             onClick = {
                 onDismissMessage()
@@ -970,7 +951,6 @@ private fun ImportExportSection(
         ActionRow(
             title = stringResource(R.string.settings_import_title),
             subtitle = stringResource(R.string.settings_import_subtitle),
-            icon = Icons.Outlined.FileDownload,
             enabled = !transfer.busy,
             onClick = {
                 onDismissMessage()
@@ -983,7 +963,7 @@ private fun ImportExportSection(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.padding(horizontal = 4.dp),
+                modifier = Modifier.padding(horizontal = 20.dp),
             ) {
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                 Text(
@@ -997,7 +977,7 @@ private fun ImportExportSection(
                 stringResource(R.string.settings_no_file_app),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(horizontal = 4.dp),
+                modifier = Modifier.padding(horizontal = 20.dp),
             )
         }
         transfer.message?.let { message ->
@@ -1009,7 +989,7 @@ private fun ImportExportSection(
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
-                modifier = Modifier.padding(horizontal = 4.dp),
+                modifier = Modifier.padding(horizontal = 20.dp),
             )
         }
     }
@@ -1068,100 +1048,74 @@ private val IMPORT_MIME_TYPES = arrayOf(
     "application/octet-stream",
 )
 
+/** A row that does something when tapped, with an optional line saying what. */
 @Composable
-private fun ActionRow(
+internal fun ActionRow(
     title: String,
-    subtitle: String,
-    icon: ImageVector,
-    enabled: Boolean,
+    subtitle: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+    val contentAlpha = if (enabled) 1f else 0.38f
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(enabled = enabled, onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            val contentAlpha = if (enabled) 1f else 0.38f
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary.copy(alpha = contentAlpha),
+        Text(
+            title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
+        )
+        if (subtitle != null) {
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
             )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
-                )
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
-                )
-            }
         }
     }
 }
 
+/** [subtitle] is for what the switch does not already say: leave it null instead of writing "On". */
 @Composable
 internal fun ToggleRow(
     title: String,
-    subtitle: String,
+    subtitle: String?,
     checked: Boolean,
     onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Compose's Switch has no haptic of its own, and a toggle is the one control whose
-    // entire output is a state the thumb is sitting on top of.
+    // Compose's Switch has no haptic of its own.
     val haptics = LocalHapticFeedback.current
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                // The row is the control and the Switch only shows its state, so TalkBack stops once
-                // and reads the title with it.
-                .toggleable(value = checked, role = Role.Switch) {
-                    haptics.performHapticFeedback(
-                        if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff,
-                    )
-                    onToggle(it)
-                }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            // The row is the control and the Switch only shows its state, so TalkBack stops once
+            // and reads the title with it.
+            .toggleable(value = checked, role = Role.Switch) {
+                haptics.performHapticFeedback(
+                    if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff,
                 )
+                onToggle(it)
+            }
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (subtitle != null) {
                 Text(
                     subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Switch(checked = checked, onCheckedChange = null)
         }
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

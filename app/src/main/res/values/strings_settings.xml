@@ -10,14 +10,12 @@
     <string name="settings_section_about">About</string>
 
     <!-- Group headers inside a settings page. -->
-    <string name="settings_header_app">The app</string>
-    <string name="settings_header_grid">Events on the grid</string>
-    <string name="settings_header_calendar">The calendar</string>
+    <string name="settings_header_app">App</string>
+    <string name="settings_header_grid">Day and week view</string>
+    <string name="settings_header_calendar">Views</string>
     <string name="settings_header_new_events">New events</string>
 
     <!-- Subtitle of a switch row. -->
-    <string name="settings_on">On</string>
-    <string name="settings_off">Off</string>
     <string name="settings_expand">Expand</string>
     <string name="settings_collapse">Collapse</string>
 
@@ -29,17 +27,17 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_accent_colour">Accent colour</string>
     <!-- Names of the accent presets, shown under a colour swatch. -->
-    <string name="settings_accent_cobalt">Cobalt</string>
+    <string name="settings_accent_cobalt">Blue</string>
     <string name="settings_accent_violet">Violet</string>
-    <string name="settings_accent_forest">Forest</string>
+    <string name="settings_accent_forest">Green</string>
     <string name="settings_accent_custom">Custom</string>
-    <string name="settings_color_custom_title">Custom color</string>
+    <string name="settings_color_custom_title">Custom colour</string>
     <string name="settings_color_select">Select</string>
 
     <!-- Calendar style: how events are drawn on the grid. -->
-    <string name="settings_style_colours">Colours</string>
+    <string name="settings_style_colours">Colour strength</string>
     <string name="settings_style_title_size">Title size</string>
-    <string name="settings_wrap_titles">Wrap event titles</string>
+    <string name="settings_wrap_titles">Wrap long titles</string>
     <string name="settings_wrap_titles_on">Long titles run onto a second line</string>
     <string name="settings_wrap_titles_off">One line, cut off where it runs out</string>
     <!-- How strongly calendar colours fill event blocks; short, shown under a narrow swatch. -->
@@ -70,8 +68,6 @@
     <!-- %1$s is a duration such as "30 min" or "2 hours". -->
     <string name="settings_skip_under">Skip under %1$s</string>
     <string name="settings_week_numbers">Week numbers</string>
-    <string name="settings_week_numbers_shown">Shown in Month</string>
-    <string name="settings_hidden">Hidden</string>
     <string name="settings_24_hour">24-hour time</string>
     <string name="settings_default_calendar">Default calendar</string>
     <string name="settings_first_available">First available</string>
@@ -84,17 +80,16 @@
     <!-- Calendars. -->
     <string name="settings_calendars_hint">Tap a calendar to give it its own reminder.</string>
     <string name="settings_add_calendar">Add a calendar</string>
-    <string name="settings_kept_on_phone">Kept on this phone</string>
+    <string name="settings_kept_on_phone">Only on this phone</string>
     <string name="settings_not_synced">Not synced</string>
     <string name="settings_not_synced_hint">Sync is off for these on this phone, so Foscal leaves them out. Sync asks the calendar\'s account to bring its events here.</string>
     <string name="settings_sync">Sync</string>
     <!-- Account type of a calendar that lives only on this phone. -->
-    <string name="settings_account_local">Local</string>
     <!-- Two facts about a calendar side by side: account name and type, or that and its reminder. -->
-    <string name="settings_joined" translatable="false">%1$s • %2$s</string>
+    <string name="settings_joined" translatable="false">%1$s · %2$s</string>
     <string name="settings_no_reminder">No reminder</string>
     <string name="settings_show_in_month">Show in Month</string>
-    <string name="settings_show_in_month_hint">Off keeps it in Day, Week and Agenda. A month cell is a few millimetres tall, so a calendar you fill in blocks crowds out the appointments worth seeing there.</string>
+    <string name="settings_show_in_month_hint">When off, it is missing from Month only.</string>
     <string name="settings_calendar_reminder">Reminder for new events here</string>
     <!-- Chip that follows the app-wide reminder; %1$s is that reminder, such as "15 min". -->
     <string name="settings_reminder_default">Default · %1$s</string>
@@ -120,9 +115,9 @@
 
     <!-- Import and export. -->
     <string name="settings_export_title">Export to .ics</string>
-    <string name="settings_export_subtitle">Pick the calendars to write out</string>
+    <string name="settings_export_subtitle">Choose which calendars go into the file</string>
     <string name="settings_import_title">Import from .ics</string>
-    <string name="settings_import_subtitle">Adds a file\'s events to a calendar you pick</string>
+    <string name="settings_import_subtitle">Add the events in a file to a calendar</string>
     <string name="settings_working">Working…</string>
     <string name="settings_no_file_app">No app on this phone can pick a file.</string>
     <string name="settings_create_and_import">Create and import</string>
@@ -151,8 +146,8 @@
         <item quantity="one">%d thing that could delay them</item>
         <item quantity="other">%d things that could delay them</item>
     </plurals>
-    <string name="settings_diag_all_good">All good</string>
-    <string name="settings_diag_checked_never">Last checked never</string>
+    <string name="settings_diag_all_good">No problems found</string>
+    <string name="settings_diag_checked_never">Never checked</string>
     <string name="settings_diag_checked_now">Last checked just now</string>
     <plurals name="settings_diag_checked_minutes">
         <item quantity="one">Last checked %d minute ago</item>
@@ -170,13 +165,17 @@
         <item quantity="one">%d reminder scheduled</item>
         <item quantity="other">%d reminders scheduled</item>
     </plurals>
-    <string name="settings_diag_resync">Resync now</string>
+    <string name="settings_diag_resync">Set up reminders again</string>
     <string name="settings_diag_no_setting">This device has no such setting</string>
     <string name="settings_diag_open_failed">Couldn\'t open that settings screen</string>
 
     <!-- About. %1$s is the version number. -->
     <string name="settings_about_version" translatable="false">Foscal %1$s</string>
-    <string name="settings_about_sync">Foscal doesn\'t sync by itself. DAVx⁵ or your account app keeps calendars current.</string>
+    <string name="settings_about_sync">Foscal shows the calendars stored on this phone. DAVx⁵ or your account\'s own app syncs them.</string>
+    <string name="settings_about_changes">What\'s new</string>
+    <string name="settings_about_source">Source code</string>
+    <string name="settings_about_licence">Licence</string>
+    <string name="settings_about_licence_name">GNU General Public License 3.0</string>
 
     <!-- What TalkBack reads for the icon in front of a reminder problem. -->
     <string name="health_severity_blocking">Error</string>

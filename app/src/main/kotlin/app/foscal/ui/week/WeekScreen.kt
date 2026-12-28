@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -55,6 +54,7 @@ import app.foscal.core.ui.theme.Motion
 import app.foscal.core.ui.theme.onTodayDiscColor
 import app.foscal.core.ui.theme.todayDiscColor
 import app.foscal.core.ui.theme.weekendLabelColor
+import app.foscal.ui.common.DayNumber
 import app.foscal.ui.common.NoCalendarsShown
 import app.foscal.ui.common.RecurrenceScopeDialog
 import app.foscal.ui.common.ScopeAction
@@ -291,10 +291,9 @@ private fun TimelineDayHeader(
             val isToday = date == today
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(MaterialTheme.shapes.small)
                     .then(
                         if (onDayClick == null) {
                             Modifier
@@ -312,22 +311,7 @@ private fun TimelineDayHeader(
                     // The same gold the month grid gives its weekend columns.
                     color = if (weekend) weekendLabelColor() else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (isToday) todayDiscColor() else Color.Transparent)
-                        .padding(horizontal = 11.dp, vertical = 7.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        date.dayOfMonth.toString(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isToday) onTodayDiscColor()
-                        else MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
-                    )
-                }
+                DayNumber(date.dayOfMonth, isToday, MaterialTheme.typography.titleMedium)
             }
         }
     }

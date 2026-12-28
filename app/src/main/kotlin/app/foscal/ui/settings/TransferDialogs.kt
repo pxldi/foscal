@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -32,6 +31,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.foscal.ui.common.ColorMark
 import app.foscal.R
 import app.foscal.core.model.Calendar
 
@@ -82,7 +82,7 @@ fun ExportPickerDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(MaterialTheme.shapes.small)
                                 .clickable {
                                     haptics.performHapticFeedback(
                                         if (checked) {
@@ -102,7 +102,7 @@ fun ExportPickerDialog(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Checkbox(checked = checked, onCheckedChange = null)
-                            ColorDot(calendar.color)
+                            ColorMark(calendar.color)
                             Column(Modifier.weight(1f).padding(start = 6.dp)) {
                                 Text(
                                     calendar.displayName,
@@ -173,20 +173,20 @@ fun ImportTargetDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(MaterialTheme.shapes.small)
                             .clickable { onPick(calendar.id) }
                             .padding(vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        ColorDot(calendar.color)
+                        ColorMark(calendar.color)
                         Text(calendar.displayName, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(MaterialTheme.shapes.small)
                         .clickable(onClick = onCreate)
                         .padding(vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,

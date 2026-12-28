@@ -102,12 +102,10 @@ val AmberInk = Color(0xFF19205D)
 val AmberTextLight = Color(0xFF8F712B)
 val AmberTextDark = Color(0xFFFFC94D)
 
-val FoscalLightBackground = Color(0xFFF4F6FA)
 val FoscalLightSurface = Color(0xFFFFFFFF)
 val FoscalLightCard = Color(0xFFF0F3F7)
 val FoscalLightOutline = Color(0xFFE2E6EC)
 
-val FoscalDarkBackground = Color(0xFF101318)
 val FoscalDarkSurface = Color(0xFF191C21)
 val FoscalDarkCard = Color(0xFF22272E)
 val FoscalDarkOutline = Color(0xFF343A44)

@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -96,10 +95,10 @@ import app.foscal.core.model.AttendeeStatus
 import app.foscal.core.model.Event
 import app.foscal.core.model.MeetingLinks
 import app.foscal.core.model.RecurrenceSummary
-import app.foscal.core.ui.theme.BricolageFamily
 import app.foscal.core.ui.theme.LocalIsDarkTheme
 import app.foscal.core.ui.theme.Motion
 import app.foscal.location.openInMaps
+import app.foscal.ui.common.ColorMark
 import app.foscal.ui.common.DeleteEventDialog
 import app.foscal.ui.common.RecurrenceScopeDialog
 import app.foscal.ui.common.ScopeAction
@@ -146,9 +145,7 @@ fun EventDetailScreen(
     val event = state.event
     val readOnly = state.calendar?.isWritable == false
 
-    // No top bar. An app bar would paint its own surface across the top of the screen, and the
-    // header's gradient would start underneath it — a grey band above a coloured one, with a seam
-    // between them. Instead the header runs to the top edge and the back button floats on it.
+    // No top bar: the title is in the header, and an app bar would leave an empty strip above it.
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -210,8 +207,6 @@ fun EventDetailScreen(
                     }
                 }
             }
-            // Floated over the header rather than sitting in an app bar, so the gradient can own
-            // the whole top of the screen.
             IconButton(
                 onClick = onBack,
                 modifier = Modifier
@@ -374,7 +369,6 @@ private fun DetailContent(
     mapsEnabled: Boolean,
     onOpenLocationMap: (location: String) -> Unit,
 ) {
-    val accent = Color(event.color)
     val context = LocalContext.current
     // The link is looked for in the location first: an invite whose location *is* the call means it
     // literally, while a description often quotes a dial-in or recording link further down too.
@@ -387,7 +381,7 @@ private fun DetailContent(
             .verticalScroll(rememberScrollState())
             .padding(bottom = 32.dp),
     ) {
-        Header(event = event, calendarName = calendarName, accent = accent)
+        Header(event = event, calendarName = calendarName)
 
         Column(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
@@ -531,58 +525,50 @@ private fun AttendeesCard(
         label = "attendeesChevron",
     )
     val self = selfEmail?.let { Attendee.normalizeAddress(it) }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-    ) {
-        Column(Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { expanded = !expanded }
-                    .padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        pluralStringResource(R.plurals.detail_attendees_count, attendees.size, attendees.size),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Text(
-                        attendees.answerSummary(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Icon(
-                    Icons.Outlined.ExpandMore,
-                    contentDescription = stringResource(
-                        if (expanded) R.string.detail_attendees_hide else R.string.detail_attendees_show,
-                    ),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.rotate(rotation),
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = !expanded }
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    pluralStringResource(R.plurals.detail_attendees_count, attendees.size, attendees.size),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    attendees.answerSummary(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            AnimatedVisibility(visible = expanded) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 18.dp, end = 18.dp, bottom = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    attendees.forEach { attendee ->
-                        AttendeeRow(
-                            attendee = attendee,
-                            isSelf = self != null &&
-                                Attendee.normalizeAddress(attendee.email) == self,
-                            onEmail = onEmail,
-                        )
-                    }
+            Icon(
+                Icons.Outlined.ExpandMore,
+                contentDescription = stringResource(
+                    if (expanded) R.string.detail_attendees_hide else R.string.detail_attendees_show,
+                ),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.rotate(rotation),
+            )
+        }
+        AnimatedVisibility(visible = expanded) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                attendees.forEach { attendee ->
+                    AttendeeRow(
+                        attendee = attendee,
+                        isSelf = self != null &&
+                            Attendee.normalizeAddress(attendee.email) == self,
+                        onEmail = onEmail,
+                    )
                 }
             }
         }
@@ -603,7 +589,7 @@ private fun AttendeeRow(attendee: Attendee, isSelf: Boolean, onEmail: (String) -
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.small)
             .clickable { onEmail(attendee.email) }
             .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -742,55 +728,37 @@ private fun openMail(context: Context, email: String) {
     }
 }
 
-/**
- * The event's own colour, washed out from the top so the title sits in it rather than on a slab.
- *
- * A flat tinted block read as a card that had lost its edges; a gradient that fades into the page
- * lets the header end without a line across the screen. It starts at the very top of the window —
- * behind the status bar — because a gradient that begins below a bar of some other colour has a
- * seam at the top, which is the one place it is most visible.
- */
 @Composable
-private fun Header(event: Event, calendarName: String, accent: Color) {
+private fun Header(event: Event, calendarName: String) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    0f to accent.copy(alpha = 0.28f),
-                    0.55f to accent.copy(alpha = 0.10f),
-                    1f to MaterialTheme.colorScheme.surface,
-                ),
-            )
             .statusBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, top = 56.dp, bottom = 30.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            // Clears the bar with the back and edit buttons, which floats over this list.
+            .padding(start = 20.dp, end = 20.dp, top = 64.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        Text(
+            event.displayTitle(),
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            formatWhen(event, LocalUse24HourClock.current, currentLocale()),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(Modifier.size(9.dp).clip(CircleShape).background(accent))
+            ColorMark(event.color)
             Text(
                 calendarName,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Medium,
             )
         }
-        Text(
-            event.displayTitle(),
-            style = MaterialTheme.typography.displaySmall.copy(fontFamily = BricolageFamily),
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        // Promoted out of the list: with the title, this is the whole reason the screen was opened.
-        Text(
-            formatWhen(event, LocalUse24HourClock.current, currentLocale()),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Medium,
-        )
     }
 }
 
@@ -827,7 +795,7 @@ private fun DetailRow(icon: ImageVector, text: AnnotatedString, onClick: (() -> 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(MaterialTheme.shapes.small)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 12.dp, vertical = 14.dp),
         verticalAlignment = Alignment.Top,

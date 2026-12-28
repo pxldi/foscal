@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -23,7 +23,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -52,6 +53,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.foscal.R
 import app.foscal.core.model.Event
+import app.foscal.ui.common.ColorMarkBeside
+import app.foscal.ui.common.EventText
 import app.foscal.ui.feedback.FeedbackSnackbarHost
 import app.foscal.ui.util.displayTitle
 import app.foscal.ui.util.Dates
@@ -148,14 +151,13 @@ fun SearchRoute(
                     }
                 },
                 title = {
-                    OutlinedTextField(
+                    TextField(
                         value = query,
                         onValueChange = viewModel::onQueryChange,
                         modifier = Modifier
                             .fillMaxWidth()
                             .focusRequester(focusRequester),
                         placeholder = { Text(stringResource(R.string.search_hint)) },
-                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                         trailingIcon = {
                             if (query.isNotEmpty()) {
                                 IconButton(onClick = { viewModel.onQueryChange("") }) {
@@ -171,7 +173,12 @@ fun SearchRoute(
                             capitalization = KeyboardCapitalization.Sentences,
                             imeAction = ImeAction.Search,
                         ),
-                        shape = RoundedCornerShape(28.dp),
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                        ),
                     )
                 },
             )
@@ -189,11 +196,7 @@ fun SearchRoute(
                     .fillMaxSize()
                     .padding(padding),
                 state = listState,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    horizontal = 12.dp,
-                    vertical = 8.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = 8.dp),
             ) {
                 items(results, key = { it.id to it.start.toEpochMilli() }) { event ->
                     SearchResultRow(
@@ -240,37 +243,16 @@ private fun SearchResultRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(width = 4.dp, height = 36.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(Color(event.color)),
+        ColorMarkBeside(event.color, MaterialTheme.typography.bodyLarge)
+        EventText(
+            event.displayTitle(),
+            buildSubtitle(event, zone, isToday, today, LocalUse24HourClock.current, currentLocale()),
+            Modifier.weight(1f),
         )
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                event.displayTitle(),
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val subtitle = buildSubtitle(event, zone, isToday, today, LocalUse24HourClock.current, currentLocale())
-            if (subtitle.isNotBlank()) {
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
     }
 }
 
@@ -295,7 +277,7 @@ private fun buildSubtitle(
         stringResource(R.string.search_all_day_on, dateText)
     } else {
         val time = Dates.instantToLocal(event.start, zone).toLocalTime().format(timeFormatter(is24Hour, locale))
-        "$dateText · $time"
+        "$dateText, $time"
     }
     if (!event.location.isNullOrBlank()) parts += event.location!!
     return parts.joinToString(" · ")

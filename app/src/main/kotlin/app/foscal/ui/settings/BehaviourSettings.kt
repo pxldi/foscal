@@ -90,42 +90,37 @@ fun CalendarViewSettings(
     }
 
     Column {
-        ValueRow(
+        ActionRow(
             title = stringResource(R.string.settings_opens_on),
-            value = startViewOptions().firstOrNull { it.first == state.startView }?.second
+            subtitle = startViewOptions().firstOrNull { it.first == state.startView }?.second
                 ?: stringResource(R.string.settings_last_used),
             onClick = { picker = ViewPicker.StartView },
         )
-        ValueRow(
+        ActionRow(
             title = stringResource(R.string.settings_week_starts_on),
-            value = state.firstDayOfWeek.getDisplayName(TextStyle.FULL, currentLocale()),
+            subtitle = state.firstDayOfWeek.getDisplayName(TextStyle.FULL, currentLocale()),
             onClick = { picker = ViewPicker.FirstDay },
         )
-        ValueRow(
+        ActionRow(
             title = stringResource(R.string.settings_tapping_day),
-            value = when (state.dayTapAction) {
+            subtitle = when (state.dayTapAction) {
                 DayTapAction.OPEN_DAY -> stringResource(R.string.settings_day_tap_opens)
                 DayTapAction.NEW_EVENT -> stringResource(R.string.settings_day_tap_starts)
             },
             onClick = { picker = ViewPicker.DayTap },
         )
-        ValueRow(
+        ActionRow(
             title = stringResource(R.string.settings_skip_short),
-            value = MonthMinimumOptions.firstOrNull { it == state.monthMinimumMinutes }
+            subtitle = MonthMinimumOptions.firstOrNull { it == state.monthMinimumMinutes }
                 ?.let { monthMinimumLabel(it) }
                 ?: stringResource(R.string.settings_show_all),
             onClick = { picker = ViewPicker.MonthMinimum },
         )
         ToggleRow(
             title = stringResource(R.string.settings_week_numbers),
-            subtitle = if (state.showWeekNumbers) {
-                stringResource(R.string.settings_week_numbers_shown)
-            } else {
-                stringResource(R.string.settings_hidden)
-            },
+            subtitle = null,
             checked = state.showWeekNumbers,
             onToggle = viewModel::setShowWeekNumbers,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
         )
         ToggleRow(
             title = stringResource(R.string.settings_24_hour),
@@ -133,7 +128,6 @@ fun CalendarViewSettings(
             subtitle = SampleTime.format(timeFormatter(use24HourClock, currentLocale())),
             checked = use24HourClock,
             onToggle = onUse24HourClock,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
         )
     }
 }
@@ -173,15 +167,15 @@ fun NewEventSettings(
     }
 
     Column {
-        ValueRow(
+        ActionRow(
             title = stringResource(R.string.settings_default_calendar),
-            value = options.firstOrNull { it.first == (state.defaultCalendarId?.toString() ?: "") }
+            subtitle = options.firstOrNull { it.first == (state.defaultCalendarId?.toString() ?: "") }
                 ?.second ?: stringResource(R.string.settings_first_available),
             onClick = { picker = EventPicker.Calendar },
         )
-        ValueRow(
+        ActionRow(
             title = stringResource(R.string.settings_length),
-            value = reminderLabel(state.defaultEventMinutes).asString(),
+            subtitle = reminderLabel(state.defaultEventMinutes).asString(),
             onClick = { picker = EventPicker.Length },
         )
         ToggleRow(
@@ -191,7 +185,6 @@ fun NewEventSettings(
             ),
             checked = mapsEnabled,
             onToggle = onMapsEnabled,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
         )
     }
 }
@@ -226,23 +219,6 @@ private val EventLengths = listOf(15, 30, 45, 60, 90, 120)
 private fun startViewOptions(): List<Pair<String, String>> =
     listOf("" to stringResource(R.string.settings_last_used)) +
         CalendarView.entries.map { it.name to stringResource(it.labelRes) }
-
-@Composable
-private fun ValueRow(title: String, value: String, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-    ) {
-        Text(title, style = MaterialTheme.typography.bodyLarge)
-        Text(
-            value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
 
 @Composable
 private fun ChoiceDialog(

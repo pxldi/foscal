@@ -19,7 +19,7 @@ import app.foscal.core.model.AccentColor
 // Every role is set. One left out falls back to Material's own purple-tinted baseline, which is how
 // the track of a switched-off Switch came to be pink.
 //
-// No two surface roles may share a value. A Card picks its text colour by looking its container up
+// No two container roles may share a value. A Card picks its text colour by looking its container up
 // in the scheme, and surfaceVariant is found before surfaceContainerLow: while the two were equal,
 // every card title was drawn in the muted onSurfaceVariant and looked disabled.
 fun foscalLightColors(accent: AccentTokens) = lightColorScheme(
@@ -31,7 +31,7 @@ fun foscalLightColors(accent: AccentTokens) = lightColorScheme(
     onSecondary = Color.White,
     secondaryContainer = accent.secondaryContainerLight,
     onSecondaryContainer = accent.onSecondaryContainerLight,
-    background = FoscalLightBackground,
+    background = FoscalLightSurface,
     onBackground = Color(0xFF1F2328),
     surface = FoscalLightSurface,
     onSurface = Color(0xFF1F2328),
@@ -70,7 +70,7 @@ fun foscalDarkColors(accent: AccentTokens) = darkColorScheme(
     onSecondary = accent.onPrimaryDark,
     secondaryContainer = accent.secondaryContainerDark,
     onSecondaryContainer = accent.onSecondaryContainerDark,
-    background = FoscalDarkBackground,
+    background = FoscalDarkSurface,
     onBackground = Color(0xFFE7EAEE),
     surface = FoscalDarkSurface,
     onSurface = Color(0xFFE7EAEE),
@@ -131,6 +131,7 @@ fun FoscalTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = FoscalTypography,
+            shapes = FoscalShapes,
             content = content,
         )
     }

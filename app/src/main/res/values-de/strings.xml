@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_description">Anstehende Termine auf einen Blick – neue schnell hinzufügen.</string>
+    <string name="widget_description">Deine nächsten Termine, mit einem Knopf zum Hinzufügen.</string>
     <string name="widget_empty">Keine anstehenden Termine</string>
     <string name="widget_refresh">Aktualisieren</string>
     <string name="widget_quick_add">Neuer Termin</string>

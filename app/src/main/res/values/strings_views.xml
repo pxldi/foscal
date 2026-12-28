@@ -30,7 +30,7 @@
         <item quantity="one">%d event</item>
         <item quantity="other">%d events</item>
     </plurals>
-    <string name="month_empty_day_hint">Tap + to add something to this day.</string>
+    <string name="month_empty_day_hint">Tap + to add an event.</string>
 
     <!-- Day, 3 Days and Week: the arrows that page back and forward by the shown span. -->
     <string name="week_previous">Previous</string>
@@ -40,9 +40,7 @@
     <string name="agenda_no_events">No events.</string>
     <string name="agenda_empty_hint">Tap + to add one.</string>
     <!-- An event that runs past midnight, on its first day. %1$s is its start time. -->
-    <string name="agenda_overnight">%1$s → overnight</string>
     <!-- An event that started on an earlier day, on its last day. %1$s is its end time. -->
-    <string name="agenda_until">Until %1$s</string>
 
     <!-- Search. -->
     <string name="search_hint">Search events</string>
@@ -51,7 +49,7 @@
     <string name="search_empty_hint">Search by title, location, or notes.</string>
     <string name="search_no_results">No matching events.</string>
     <!-- %1$s is the date, or "Today". -->
-    <string name="search_all_day_on">All day · %1$s</string>
+    <string name="search_all_day_on">%1$s, all day</string>
 
     <!-- The map screens, only reachable when OpenStreetMap is turned on. -->
     <string name="location_pick_title">Pick location</string>
